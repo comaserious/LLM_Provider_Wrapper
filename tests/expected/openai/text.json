@@ -1,0 +1,20 @@
+{
+  "native_request_expected": {
+    "model": "m",
+    "input": [
+      {
+        "role": "user",
+        "content": "hello"
+      }
+    ],
+    "store": false,
+    "max_output_tokens": 128,
+    "include": [
+      "reasoning.encrypted_content"
+    ]
+  },
+  "common_response_expected": {
+    "text": "hello",
+    "total_tokens": 28
+  }
+}

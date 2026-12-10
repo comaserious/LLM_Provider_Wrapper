@@ -1,0 +1,79 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ]
+  },
+  "native_responses": [
+    {
+      "events": [
+        {
+          "event": "response.output_text.delta",
+          "data": {
+            "type": "response.output_text.delta",
+            "sequence_number": 0,
+            "output_index": 0,
+            "content_index": 0,
+            "item_id": "msg",
+            "delta": "hello",
+            "logprobs": []
+          }
+        },
+        {
+          "event": "response.completed",
+          "data": {
+            "type": "response.completed",
+            "sequence_number": 1,
+            "response": {
+              "id": "r1",
+              "object": "response",
+              "created_at": 1,
+              "model": "m",
+              "status": "completed",
+              "output": [
+                {
+                  "id": "msg",
+                  "type": "message",
+                  "role": "assistant",
+                  "status": "completed",
+                  "content": [
+                    {
+                      "type": "output_text",
+                      "text": "hello",
+                      "annotations": []
+                    }
+                  ]
+                }
+              ],
+              "usage": {
+                "input_tokens": 20,
+                "output_tokens": 8,
+                "total_tokens": 28,
+                "input_tokens_details": {
+                  "cached_tokens": 4
+                },
+                "output_tokens_details": {
+                  "reasoning_tokens": 3
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "origin": "synthetic",
+    "versions": {
+      "openai": "2.54.0"
+    }
+  }
+}

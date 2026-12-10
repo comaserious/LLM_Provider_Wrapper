@@ -48,6 +48,15 @@ def build_adapter(config, *, http_client=None):
                 config.provider, ProviderProfile
             )("chat")
             return OpenAIChatAdapter(config, profile, sdk)
+        from .adapters.openai_responses import OpenAIResponsesAdapter
+        from .profiles.openai import OpenAIProfile
+
+        profile = (
+            OpenAIProfile("responses")
+            if config.provider == "openai"
+            else ProviderProfile("responses")
+        )
+        return OpenAIResponsesAdapter(config, profile, sdk)
     raise UnsupportedFeatureError("Transport is not implemented")
 
 
