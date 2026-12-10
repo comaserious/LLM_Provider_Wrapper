@@ -1,0 +1,223 @@
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+
+from examples.playground.app import create_app
+
+
+def common():
+    return {
+        "messages": [{"role": "user", "content": [{"type": "text", "text": "hello"}]}],
+        "max_output_tokens": 128,
+    }
+
+
+@pytest.mark.parametrize("transport", ["openai_chat", "openai_responses"])
+async def test_four_stages_are_real_http_and_credentials_are_masked(monkeypatch, transport):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    seen = []
+
+    async def handler(req):
+        seen.append((str(req.url), json.loads(req.content), req.headers["authorization"]))
+        path = "local-generic" if transport == "openai_chat" else "openai"
+        raw = json.loads(Path(f"tests/fixtures/providers/{path}/text.json").read_text())[
+            "native_responses"
+        ][0]["body"]
+        return httpx.Response(200, json=raw, headers={"set-cookie": "secret-cookie"})
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        r = await c.post(
+            "/api/run",
+            json={
+                "provider": "openai",
+                "model": "gpt-5.4-mini",
+                "transport": transport,
+                "request": common(),
+            },
+        )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "completed"
+    assert body["common_request"]["messages"][0]["content"][0]["text"] == "hello"
+    assert body["exchanges"][0]["request"]["body"] == seen[0][1]
+    assert body["exchanges"][0]["response"]["body"]["usage"]["total_tokens"] == 28
+    assert body["common_response"]["text"] == "hello"
+    assert body["common_response"]["usage"]["total_tokens"] == 28
+    assert seen[0][2] == "Bearer test-private-key"
+    assert "test-private-key" not in r.text and "secret-cookie" not in r.text
+    assert body["exchanges"][0]["request"]["headers"]["authorization"] == "[REDACTED]"
+    assert seen[0][0].endswith("/chat/completions" if transport == "openai_chat" else "/responses")
+
+
+async def test_validation_failure_has_no_fabricated_wire_data(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+
+    async def handler(req):
+        raise AssertionError("must not send")
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        request = common()
+        request["temperature"] = 0.2
+        r = await c.post(
+            "/api/run",
+            json={
+                "provider": "openai",
+                "model": "gpt-5.4-mini",
+                "transport": "openai_chat",
+                "request": request,
+            },
+        )
+    body = r.json()
+    assert body["status"] == "error" and body["exchanges"] == []
+    assert body["common_response"] is None
+
+
+async def test_native_error_and_safe_error_are_both_visible(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-private-key")
+
+    async def handler(req):
+        return httpx.Response(
+            402,
+            json={
+                "error": {
+                    "message": "Balance test-private-key",
+                    "code": "insufficient_balance_error",
+                    "type": "billing",
+                }
+            },
+        )
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        r = await c.post(
+            "/api/run",
+            json={"provider": "deepseek", "model": "deepseek-flash", "request": common()},
+        )
+    body = r.json()
+    assert body["exchanges"][0]["response"]["status_code"] == 402
+    assert body["error"]["code"] == "insufficient_balance_error"
+    assert "test-private-key" not in r.text
+
+
+async def test_stream_keeps_native_events_and_final_common_response(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    raw = json.loads(Path("tests/fixtures/providers/openai/stream.json").read_text())[
+        "native_responses"
+    ][0]["events"]
+
+    async def handler(req):
+        wire = "".join(f"event: {e['event']}\ndata: {json.dumps(e['data'])}\n\n" for e in raw)
+        return httpx.Response(200, text=wire, headers={"content-type": "text/event-stream"})
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        r = await c.post(
+            "/api/run",
+            json={
+                "provider": "openai",
+                "model": "gpt-5.4-mini",
+                "stream": True,
+                "request": common(),
+            },
+        )
+    body = r.json()
+    assert body["status"] == "completed"
+    assert (
+        body["exchanges"][0]["response"]["events"][0]["data"]["type"]
+        == "response.output_text.delta"
+    )
+    assert body["common_response"]["text"] == "hello"
+
+
+async def test_catalog_never_exposes_keys_and_model_listing_is_cached(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    seen = []
+
+    async def handler(req):
+        seen.append(str(req.url))
+        return httpx.Response(200, json={"data": [{"id": "gpt-5.4-mini"}, {"id": "another-model"}]})
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        catalog = await c.get("/api/catalog")
+        first = await c.get("/api/models/openai")
+        second = await c.get("/api/models/openai")
+    assert "test-private-key" not in catalog.text
+    assert first.json()["models"] == ["gpt-5.4-mini", "another-model"]
+    assert second.json()["cached"] is True and len(seen) == 1
+
+
+async def test_cross_origin_generation_is_rejected(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    app = create_app()
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        r = await c.post(
+            "/api/run",
+            headers={"origin": "https://unrelated.example"},
+            json={"provider": "openai", "model": "m", "request": common()},
+        )
+    assert r.status_code == 403
+
+
+async def test_static_screen_and_validation_do_not_echo_credentials(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    app = create_app()
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        page = await c.get("/")
+        script = await c.get("/assets/app.js")
+        invalid = await c.post(
+            "/api/run",
+            json={"provider": "test-private-key", "model": "m", "request": common()},
+        )
+    assert page.status_code == script.status_code == 200
+    assert "공통 요청" in page.text and "공통 응답" in page.text
+    assert invalid.status_code == 422
+    assert "test-private-key" not in page.text + script.text + invalid.text
+
+
+async def test_local_endpoint_credentials_are_never_exposed_or_used(monkeypatch):
+    monkeypatch.setenv("LOCAL_BASE_URL", "http://private-user:private-password@localhost:11434/v1")
+
+    async def handler(req):
+        raise AssertionError("credential-bearing endpoint must not be used")
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        catalog = await c.get("/api/catalog")
+        models = await c.get("/api/models/local")
+    assert models.json()["status"] == "error"
+    assert "private-user" not in catalog.text + models.text
+    assert "private-password" not in catalog.text + models.text
+
+
+@pytest.mark.parametrize("raw", [[], {"data": ["invalid-entry"]}])
+async def test_unexpected_model_listing_returns_manual_entry_fallback(monkeypatch, raw):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    app = create_app(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=raw)))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        models = await c.get("/api/models/openai")
+    assert models.status_code == 200
+    assert models.json()["status"] == "error"
+    assert models.json()["models"] == []

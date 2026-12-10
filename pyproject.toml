@@ -15,7 +15,7 @@ openai = ["openai>=2,<3"]
 anthropic = ["anthropic>=0.70,<1"]
 gemini = ["google-genai>=1,<2"]
 all = ["llm-provider-wrapper[openai,anthropic,gemini]"]
-fastapi = ["fastapi>=0.115", "uvicorn>=0.30"]
+fastapi = ["fastapi>=0.115", "uvicorn>=0.30", "python-dotenv>=1,<2"]
 
 [dependency-groups]
 dev = ["uv>=0.13", "pytest>=8", "pytest-asyncio>=0.24", "pytest-socket>=0.7", "httpx>=0.28", "PyYAML>=6", "ruff>=0.9", "mypy>=1.15", "types-PyYAML", "build>=1"]

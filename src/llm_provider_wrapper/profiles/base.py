@@ -71,6 +71,8 @@ class ProviderProfile:
 
     def validate_options(self, request: GenerateRequest, config: ProviderConfig) -> None:
         allowed = set(config.allowed_provider_options)
+        if config.provider == "openai" and self.kind == "chat":
+            allowed.add("reasoning_effort")
         if config.provider in {"deepseek", "kimi"}:
             allowed |= {"thinking", "reasoning_effort"}
         if self.kind == "anthropic":

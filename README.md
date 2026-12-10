@@ -64,6 +64,8 @@ asyncio.run(main())
 
 키는 `ProviderConfig(api_key=...)`로도 전달할 수 있습니다. `.env`는 자동으로 로드하지 않습니다. 모델 ID는 명시해야 하며 모델 alias가 변경되면 재검증하세요.
 
+OpenAI의 기본값은 Responses API이며 `ProviderConfig(provider="openai", model="...", transport="openai_chat")`로 Chat Completions를 선택합니다. 공통 요청과 응답 타입은 동일합니다.
+
 같은 요청 형식을 재사용할 수 있지만 모델의 기능·옵션·생성 결과·토큰 수가 같다는 의미는 아닙니다. 도구 지원은 `capabilities={"tools": "supported"}`처럼 검증한 경우 선언합니다. 알 수 없거나 미지원인 기능은 오류로 알리고 입력을 조용히 삭제하지 않습니다. 모델별로 무시되는 샘플링 옵션도 프로필에서 거부합니다.
 
 ## 스트리밍
@@ -116,6 +118,29 @@ summary = ledger.summary(run_id="my-agent-run")
 재시도와 도구 후속 요청은 각각 집계합니다. attempt_id 기록은 멱등이며 사용량 미확인 시도 수와 필드별 확인 건수를 제공합니다. 콜백 실패는 모델 응답을 유지하면서 diagnostics로 알립니다. 기본 재시도는 1회 시도이며 SDK 내부 재시도는 끕니다. 여러 서버 워커의 영속 집계는 앱 DB에서 관리하세요.
 
 ## FastAPI 적용
+
+### 브라우저에서 직접 테스트
+
+저장소 루트에서 다음 명령을 실행하고 **http://127.0.0.1:8765**를 여세요.
+
+```sh
+uv sync --python 3.14 --all-extras --group dev
+uv run python -m tools.playground
+# 이미 준비된 가상환경: .venv/bin/python -m tools.playground
+```
+
+테스트 화면 실행 명령은 루트의 `.env`를 읽습니다. 기존 환경변수가 우선하며, 라이브러리 자체는 `.env`를 자동 로드하지 않습니다. 포트는 `--port 8766`, 환경 파일은 `--env-file /path/to/.env`로 바꿀 수 있습니다.
+
+1. Provider와 모델을 선택합니다. 모델 목록 새로고침과 모델 ID 직접 입력을 지원합니다.
+2. OpenAI는 **Responses API / Chat Completions** 중 사용할 형식을 선택합니다.
+3. 공통 요청 JSON을 편집하거나 기본 대화·도구 호출·다중 대화 프리셋을 선택합니다.
+4. 실행하면 **공통 요청 → 실제 HTTP 요청 → Provider 원본 응답 → 공통 응답**을 비교할 수 있습니다. 입력·출력·총 토큰과 소요 시간도 표시됩니다.
+
+각 실행은 실제 API를 호출하므로 요금이 발생할 수 있습니다. 도구 프리셋은 도구 호출을 확인하며 도구를 실행하지 않습니다. 스트림 검사는 원본 SSE와 최종 공통 응답을 수신 완료 후 표시합니다. 결과 복사와 JSON 내보내기를 지원합니다.
+
+키와 서버 주소는 서버에서만 설정하며 화면의 인증값은 마스킹됩니다. 로컬 서버는 `.env`의 `LOCAL_BASE_URL`(기본 `http://localhost:11434/v1`), `LOCAL_MODEL`, 필요하면 `LOCAL_API_KEY`로 지정합니다. 이 화면은 로컬 개발용이고 기본 바인딩은 `127.0.0.1`입니다.
+
+### 에이전트 API 서버 예제
 
 ```sh
 export LLM_PROVIDER=local

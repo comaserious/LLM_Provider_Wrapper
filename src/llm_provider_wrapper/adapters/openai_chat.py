@@ -61,7 +61,8 @@ class OpenAIChatAdapter:
     def build_request(self, request: GenerateRequest, *, stream=False) -> dict[str, Any]:
         options = self.profile.map_options(request, self.config)
         if "max_output_tokens" in options:
-            options["max_tokens"] = options.pop("max_output_tokens")
+            field = "max_completion_tokens" if self.config.provider == "openai" else "max_tokens"
+            options[field] = options.pop("max_output_tokens")
         messages: list[dict[str, Any]] = []
         if request.system is not None:
             messages.append({"role": "system", "content": request.system})

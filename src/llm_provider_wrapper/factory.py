@@ -48,10 +48,13 @@ def build_adapter(config: ProviderConfig, *, http_client: Any = None) -> Provide
             from .adapters.openai_chat import OpenAIChatAdapter
             from .profiles.deepseek import DeepSeekProfile
             from .profiles.kimi import KimiProfile
+            from .profiles.openai import OpenAIProfile
 
-            profile = {"deepseek": DeepSeekProfile, "kimi": KimiProfile}.get(
-                config.provider, ProviderProfile
-            )("chat")
+            profile = {
+                "deepseek": DeepSeekProfile,
+                "kimi": KimiProfile,
+                "openai": OpenAIProfile,
+            }.get(config.provider, ProviderProfile)("chat")
             return OpenAIChatAdapter(config, profile, sdk)
         from .adapters.openai_responses import OpenAIResponsesAdapter
         from .profiles.openai import OpenAIProfile

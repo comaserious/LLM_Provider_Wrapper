@@ -1,0 +1,177 @@
+const $ = id => document.getElementById(id);
+const labels = {openai_responses:'Responses API',openai_chat:'Chat Completions',anthropic_messages:'Messages API',gemini_native:'Generate Content'};
+let providers=[], running=false, result=null, modelLoad=0, toastTimer;
+const panes={};
+const pretty=value=>JSON.stringify(value,null,2);
+const presets={
+  text:()=>({system:'간결하고 명확하게 답변하세요.',messages:[{role:'user',content:[{type:'text',text:'공통 LLM 인터페이스의 장점을 세 문장으로 설명해줘.'}]}],max_output_tokens:Number($('limit').value)||1024}),
+  tools:()=>({messages:[{role:'user',content:[{type:'text',text:'weather 도구를 사용해서 서울의 날씨를 확인해줘.'}]}],tools:[{name:'weather',description:'도시의 현재 날씨를 조회합니다.',parameters:{type:'object',properties:{city:{type:'string',description:'도시 이름'}},required:['city']}}],tool_choice:{mode:'required'},max_output_tokens:Number($('limit').value)||1024}),
+  conversation:()=>({messages:[{role:'user',content:[{type:'text',text:'나는 Python으로 에이전트를 만들고 있어.'}]},{role:'assistant',content:[{type:'text',text:'어떤 부분을 도와드릴까요?'}]},{role:'user',content:[{type:'text',text:'내가 사용 중인 언어를 기억하고, 모델 교체를 쉽게 만드는 방법을 설명해줘.'}]}],max_output_tokens:Number($('limit').value)||1024})
+};
+
+function highlight(element,value){
+  const text=pretty(value), fragment=document.createDocumentFragment();
+  const re=/("(?:\\.|[^"\\])*"\s*:)|("(?:\\.|[^"\\])*")|(-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)|(\b(?:true|false|null)\b)/g;
+  let pos=0;
+  for(const match of text.matchAll(re)){
+    fragment.append(document.createTextNode(text.slice(pos,match.index)));
+    const span=document.createElement('span');
+    span.className=match[1]?'json-key':match[2]?'json-string':match[3]?'json-number':'json-literal';
+    span.textContent=match[0];fragment.append(span);pos=match.index+match[0].length;
+  }
+  fragment.append(document.createTextNode(text.slice(pos)));element.replaceChildren(fragment);
+}
+
+function pane(id,value){
+  panes[id]=value;
+  $(id).hidden=value==null;
+  $(id+'-empty').hidden=value!=null;
+  if(value!=null)highlight($(id),value);
+}
+
+function jsonState(){
+  let valid=true;
+  try{const value=JSON.parse($('request-editor').value);if(!value||Array.isArray(value)||typeof value!=='object')valid=false;else $('limit').value=value.max_output_tokens??1024;}catch{valid=false;}
+  $('json-state').classList.toggle('invalid',!valid);
+  $('json-state').replaceChildren();
+  const dot=document.createElement('i');dot.className='dot '+(valid?'good':'bad');
+  $('json-state').append(dot,document.createTextNode(valid?'유효한 JSON':'JSON을 확인하세요'));
+  $('request-lines').textContent=$('request-editor').value.split('\n').length+' lines';
+  $('run').disabled=running||!valid||!$('model').value.trim()||!providers.find(p=>p.id===$('provider').value)?.configured;
+  return valid;
+}
+
+function preset(name){
+  $('request-editor').value=pretty(presets[name]());
+  document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('active',b.dataset.preset===name));
+  jsonState();
+}
+
+function state(id,text,kind=''){$(id).textContent=text;$(id).className='stage-state '+kind;}
+function notify(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,1800);}
+function error(message){$('notice').textContent=message;$('notice').hidden=!message;}
+
+async function loadModels(refresh=false){
+  const provider=$('provider').value, version=++modelLoad;
+  $('model-status').textContent='모델 목록을 조회하는 중입니다…';$('refresh-models').disabled=true;
+  try{
+    const response=await fetch('/api/models/'+encodeURIComponent(provider)+(refresh?'?refresh=true':''));
+    const data=await response.json();
+    if(version!==modelLoad)return;
+    $('models').replaceChildren();
+    for(const name of data.models||[]){const option=document.createElement('option');option.value=name;$('models').append(option);}
+    $('model-status').textContent=data.status==='ready'?`조회된 모델 ${data.models.length}개${data.cached?' · 캐시 사용':''}${data.truncated?' · 일부 목록, ID 직접 입력 가능':''} · 모델 ID를 직접 입력할 수도 있습니다.`:data.message||'모델 ID를 직접 입력하세요.';
+  }catch{if(version===modelLoad)$('model-status').textContent='목록을 조회하지 못했습니다. 모델 ID를 직접 입력하세요.';}
+  finally{if(version===modelLoad)$('refresh-models').disabled=false;}
+}
+
+function selectProvider(){
+  const info=providers.find(p=>p.id===$('provider').value);if(!info)return;
+  $('transport').replaceChildren();
+  for(const transport of info.transports){const option=document.createElement('option');option.value=transport;option.textContent=labels[transport];$('transport').append(option);}
+  $('transport').disabled=info.transports.length===1;
+  $('model').value=info.default_model;
+  $('key-state').textContent=info.id==='local'?'로컬 서버':info.configured?'키 설정됨':'키 미설정';
+  $('key-state').className='key-state '+(info.configured?'ready':'missing');
+  $('limit').value=['kimi'].includes(info.id)?4096:['grok','deepseek'].includes(info.id)?2048:1024;
+  updateLimit();jsonState();loadModels();
+}
+
+function updateLimit(){
+  try{const value=JSON.parse($('request-editor').value);value.max_output_tokens=Number($('limit').value);$('request-editor').value=pretty(value);}catch{}
+  jsonState();
+}
+
+function resetResult(){
+  for(const id of ['native-request','native-response','common-response'])pane(id,null);
+  state('request-state','대기');state('response-state','대기');state('common-state','대기');
+  for(const id of ['duration','input-tokens','output-tokens','total-tokens'])$(id).textContent='—';
+  $('request-path').textContent='SDK가 전송한 HTTP 요청';$('response-kind').textContent='Provider 원본 응답';
+  $('answer-box').hidden=true;$('export').disabled=true;$('finish-reason').textContent='—';
+  $('common-kind').textContent='GenerateResponse';$('common-events-toggle').hidden=true;
+  $('common-events-toggle').setAttribute('aria-pressed','false');
+  $('common-events-toggle').textContent='공통 이벤트 보기';
+  $('response-footer').textContent='원본 상태 코드 · 본문';
+}
+
+function render(data){
+  result=data;
+  if(data.common_request){$('request-editor').value=pretty(data.common_request);jsonState();}
+  const exchanges=data.exchanges||[];
+  pane('native-request',exchanges.length===1?exchanges[0].request:exchanges.length?exchanges.map(x=>x.request):null);
+  pane('native-response',exchanges.length===1?exchanges[0].response:exchanges.length?exchanges.map(x=>x.response):null);
+  pane('common-response',data.common_response||data.error||null);
+  $('common-events-toggle').hidden=!data.common_events?.length;
+  const last=exchanges.at(-1);
+  if(last){
+    try{$('request-path').textContent=last.request.method+' '+new URL(last.request.url).pathname;}catch{}
+    state('request-state','전송 완료','success');
+    const code=last.response?.status_code;
+    state('response-state',code?String(code):'응답 없음',code&&code<400?'success':'error');
+    $('response-kind').textContent=last.response?.events?'원본 SSE 이벤트':'Provider 원본 JSON';
+    $('response-footer').textContent=last.response?.events?last.response.events.length+'개 원본 이벤트':'원본 상태 코드 · 본문';
+  }else state('request-state','전송 안 됨','error');
+  const success=data.status==='completed', normalized=data.common_response;
+  state('common-state',success?'변환 완료':'실행 오류',success?'success':'error');
+  $('execution-dot').className='dot '+(success?'good':'bad');
+  $('execution-status').textContent=success?'실행 완료':'실행을 확인하세요';
+  $('execution-detail').textContent=success?`${normalized.model} · ${labels[data.transport]} · ${normalized.usage.completeness}`:data.error?.message||'요청을 확인하세요.';
+  $('duration').textContent=data.duration_ms==null?'—':(data.duration_ms/1000).toFixed(2)+'s';
+  for(const [id,key] of [['input-tokens','input_tokens'],['output-tokens','output_tokens'],['total-tokens','total_tokens']])$(id).textContent=normalized?.usage[key]==null?'미제공':normalized.usage[key].toLocaleString();
+  $('finish-reason').textContent=normalized?.finish_reason||'—';
+  if(normalized){$('answer-box').hidden=false;$('answer').textContent=normalized.text||`도구 호출 ${normalized.tool_calls.length}개가 반환되었습니다. 공통 응답의 tool_calls를 확인하세요.`;}
+  if(!success)error(data.error?.message||'실행 오류가 발생했습니다.');
+  $('export').disabled=false;
+}
+
+async function run(){
+  if(running||!jsonState())return;
+  error('');resetResult();running=true;document.body.classList.add('running');
+  $('run-label').textContent='응답 대기 중';$('execution-dot').className='dot active';
+  $('execution-status').textContent='모델에 요청하고 있습니다';$('execution-detail').textContent='응답을 모두 받으면 4단계 결과가 표시됩니다.';
+  ['provider','model','transport','limit','stream'].forEach(id=>$(id).disabled=true);$('request-editor').readOnly=true;jsonState();
+  const payload={provider:$('provider').value,model:$('model').value.trim(),transport:$('transport').value,stream:$('stream').checked,request:JSON.parse($('request-editor').value)};
+  try{
+    const response=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await response.json();
+    if(!response.ok){data.status='error';data.exchanges=[];}
+    render(data);
+  }catch{error('서버에 연결하지 못했습니다. 서버 실행 상태를 확인하세요.');$('execution-status').textContent='연결 실패';$('execution-dot').className='dot bad';}
+  finally{
+    running=false;document.body.classList.remove('running');$('run-label').textContent='실행하기';
+    ['provider','model','limit','stream'].forEach(id=>$(id).disabled=false);$('transport').disabled=providers.find(p=>p.id===$('provider').value).transports.length===1;$('request-editor').readOnly=false;jsonState();
+  }
+}
+
+$('provider').addEventListener('change',selectProvider);
+$('model').addEventListener('input',jsonState);$('request-editor').addEventListener('input',jsonState);
+$('limit').addEventListener('change',updateLimit);$('refresh-models').addEventListener('click',()=>loadModels(true));
+$('run').addEventListener('click',run);
+$('common-events-toggle').addEventListener('click',()=>{
+  if(!result?.common_events?.length)return;
+  const show=$('common-events-toggle').getAttribute('aria-pressed')!=='true';
+  pane('common-response',show?result.common_events:result.common_response||result.error);
+  $('common-kind').textContent=show?'공통 스트림 이벤트':'GenerateResponse';
+  $('common-events-toggle').textContent=show?'최종 응답 보기':'공통 이벤트 보기';
+  $('common-events-toggle').setAttribute('aria-pressed',String(show));
+});
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{if(!running)preset(b.dataset.preset);}));
+$('format').addEventListener('click',()=>{try{$('request-editor').value=pretty(JSON.parse($('request-editor').value));jsonState();}catch{error('JSON 문법을 확인한 뒤 다시 정렬하세요.');}});
+$('wrap').addEventListener('change',()=>{document.body.classList.toggle('wrap',$('wrap').checked);$('request-editor').wrap=$('wrap').checked?'soft':'off';});
+document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{
+  const id=button.dataset.copy,text=id==='common-request'?$('request-editor').value:panes[id]==null?'':pretty(panes[id]);
+  if(!text)return notify('아직 복사할 결과가 없습니다.');
+  try{await navigator.clipboard.writeText(text);notify('JSON을 복사했습니다.');}catch{notify('브라우저에서 클립보드 권한을 확인하세요.');}
+}));
+$('export').addEventListener('click',()=>{if(!result)return;const url=URL.createObjectURL(new Blob([pretty(result)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='provider-trace-'+(result.id||'result')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+document.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();if(!$('run').disabled)run();}});
+
+async function init(){
+  preset('text');
+  try{
+    const response=await fetch('/api/catalog');const data=await response.json();providers=data.providers;
+    for(const info of providers){const option=document.createElement('option');option.value=info.id;option.textContent=info.name;$('provider').append(option);}
+    $('provider').value=providers.find(p=>p.configured)?.id||'openai';selectProvider();
+  }catch{error('서버 설정을 불러오지 못했습니다. 페이지를 새로고침하세요.');$('model-status').textContent='서버 연결 실패';}
+}
+init();
