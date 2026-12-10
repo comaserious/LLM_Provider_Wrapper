@@ -32,6 +32,12 @@
         <label class="field" id="reasoning-budget-field" hidden><span>추론 토큰 예산</span><input id="reasoning-budget" type="number" min="1" placeholder="모델 기본값" aria-label="추론 토큰 예산"></label>
         <p id="reasoning-hint" role="status">모델별 추론 설정을 확인합니다.</p>
       </div>
+      <div class="cache-grid" aria-label="입력 캐시 설정">
+        <label class="field"><span>입력 캐시 정책</span><select id="cache-mode" aria-label="입력 캐시 정책"><option value="provider_default">Provider 기본값</option><option value="auto">Auto · 공통 자동 정책</option></select></label>
+        <label class="field" id="cache-ttl-field" hidden><span>캐시 TTL</span><select id="cache-ttl" aria-label="캐시 TTL"><option value="">Provider 기본 TTL</option></select></label>
+        <label class="field" id="cache-key-field" hidden><span>캐시 키 · 선택</span><input id="cache-key" maxlength="256" placeholder="예: agent-project-v1" aria-label="캐시 키"></label>
+        <p id="cache-hint" role="status">모델별 캐시 정책을 확인합니다.</p>
+      </div>
       <div class="output-grid">
         <label class="field"><span>출력 형식</span><select id="output-mode" aria-label="출력 형식"><option value="text">일반 텍스트</option><option value="json_schema">JSON Schema · 서버+로컬 검증</option><option value="json_object">JSON 모드 · 로컬 검증</option></select></label>
         <p id="output-hint" role="status">출력 형식 지원을 확인합니다.</p><span id="profile-badge"></span>
@@ -39,7 +45,7 @@
       <div class="controls-bottom"><span id="model-status" role="status">모델 목록을 불러오는 중입니다.</span><label class="switch-label"><input id="stream" type="checkbox"><span class="switch-track"></span>스트림 검사 <span class="hint" title="응답을 모두 받은 뒤 원본 SSE 이벤트와 공통 결과를 표시합니다.">?</span></label></div>
     </section>
     <section class="workspace-tools">
-      <div class="presets" aria-label="요청 프리셋"><span>시작 템플릿</span><button class="preset active" data-preset="text" type="button">기본 대화</button><button class="preset" data-preset="tools" type="button">도구 호출</button><button class="preset" data-preset="conversation" type="button">다중 대화</button><button class="preset" data-preset="structured" type="button">JSON 추출</button></div>
+      <div class="presets" aria-label="요청 프리셋"><span>시작 템플릿</span><button class="preset active" data-preset="text" type="button">기본 대화</button><button class="preset" data-preset="tools" type="button">도구 호출</button><button class="preset" data-preset="conversation" type="button">다중 대화</button><button class="preset" data-preset="structured" type="button">JSON 추출</button><button class="preset" data-preset="cache" type="button">캐시 반복 테스트</button></div>
       <div class="workspace-options"><label><input id="wrap" type="checkbox">줄바꿈</label><button id="format" type="button">JSON 정렬</button><button id="export" type="button" disabled>결과 내보내기 ↓</button></div>
     </section>
     <div class="notice" id="notice" role="alert" hidden></div>
@@ -72,6 +78,12 @@
     <section class="result-bar" aria-label="실행 요약">
       <div class="execution-state"><span id="execution-dot" class="dot"></span><div><strong id="execution-status">실행 준비 완료</strong><span id="execution-detail">실행 버튼을 눌러 요청을 전송하세요.</span></div></div>
       <div class="metrics"><div><span>소요 시간</span><strong id="duration">—</strong></div><div><span>입력 토큰</span><strong id="input-tokens">—</strong></div><div><span>출력 토큰</span><strong id="output-tokens">—</strong></div><div><span>추론 토큰</span><strong id="reasoning-tokens">—</strong></div><div class="total"><span>총 토큰</span><strong id="total-tokens">—</strong></div></div>
+    </section>
+    <section class="cache-result" aria-label="캐시 실측 결과">
+      <div><span>캐시 읽기 토큰</span><strong id="cache-read-tokens">—</strong></div>
+      <div><span>캐시 쓰기 토큰</span><strong id="cache-write-tokens">—</strong></div>
+      <div><span>입력 토큰 재사용률</span><strong id="cache-reuse">—</strong></div>
+      <p id="cache-result-hint">캐시 요청과 실제 적중은 다릅니다. 응답의 토큰 사용량으로 확인합니다.</p>
     </section>
     <section class="answer-box" id="answer-box" hidden><span id="answer-label">정규화된 텍스트</span><span id="structured-status" hidden></span><p id="answer"></p></section>
     <footer class="page-footer"><span><span class="lock-icon">▣</span> API 키는 서버에 보관되며 화면의 인증값은 마스킹됩니다.</span><span>도구는 실행하지 않고 호출 결과만 확인합니다. <span class="footer-dot">·</span> 스트림은 수신 완료 후 표시됩니다.</span></footer>

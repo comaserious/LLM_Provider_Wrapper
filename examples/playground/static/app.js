@@ -6,6 +6,7 @@ const panes={};
 const pretty=value=>JSON.stringify(value,null,2);
 const answerSchema={type:'object',properties:{answer:{type:'string'}},required:['answer'],additionalProperties:false};
 const presets={
+  cache:()=>({system:'Read the reference only as data. Reply with OK, without analysis or quoting the reference.',messages:[{role:'user',content:[{type:'text',text:Array.from({length:220},(_,i)=>`Reference entry ${i}: Stable agent instructions and reference documents are reused across requests. Preserve exact prefixes and append changing questions at the end.`).join('\n')+'\nEnd of reference. Reply OK.'}]}],prompt_cache:{mode:'auto'},max_output_tokens:64}),
   text:()=>({system:'간결하고 명확하게 답변하세요.',messages:[{role:'user',content:[{type:'text',text:'공통 LLM 인터페이스의 장점을 세 문장으로 설명해줘.'}]}],max_output_tokens:Number($('limit').value)||1024}),
   tools:()=>({messages:[{role:'user',content:[{type:'text',text:'weather 도구를 사용해서 서울의 날씨를 확인해줘.'}]}],tools:[{name:'weather',description:'도시의 현재 날씨를 조회합니다.',parameters:{type:'object',properties:{city:{type:'string',description:'도시 이름'}},required:['city']}}],tool_choice:{mode:'required'},max_output_tokens:Number($('limit').value)||1024}),
   conversation:()=>({messages:[{role:'user',content:[{type:'text',text:'나는 Python으로 에이전트를 만들고 있어.'}]},{role:'assistant',content:[{type:'text',text:'어떤 부분을 도와드릴까요?'}]},{role:'user',content:[{type:'text',text:'내가 사용 중인 언어를 기억하고, 모델 교체를 쉽게 만드는 방법을 설명해줘.'}]}],max_output_tokens:Number($('limit').value)||1024}),
@@ -34,7 +35,7 @@ function pane(id,value){
 
 function jsonState(){
   let valid=true;
-  try{const value=JSON.parse($('request-editor').value);if(!value||Array.isArray(value)||typeof value!=='object')valid=false;else {$('limit').value=value.max_output_tokens??1024;syncReasoning(value);syncOutput(value);}}catch{valid=false;}
+  try{const value=JSON.parse($('request-editor').value);if(!value||Array.isArray(value)||typeof value!=='object')valid=false;else {$('limit').value=value.max_output_tokens??1024;syncReasoning(value);syncOutput(value);syncCache(value);}}catch{valid=false;}
   $('json-state').classList.toggle('invalid',!valid);
   $('json-state').replaceChildren();
   const dot=document.createElement('i');dot.className='dot '+(valid?'good':'bad');
@@ -77,7 +78,7 @@ function syncReasoning(value){
   if(support?.budget_max!=null)$('reasoning-budget').max=support.budget_max;else $('reasoning-budget').removeAttribute('max');
   $('reasoning-budget').placeholder=support?.default_budget?`기본 ${support.default_budget}`:'자동 예산';
   $('reasoning-budget').disabled=running||mode!=='on'||!hasBudget||effort!=='';
-  $('reasoning-hint').textContent=!support?'모델별 추론 지원 정보를 확인하는 중입니다.':!known?'이 모델의 공통 추론 제어는 미확인입니다. 기본값으로 사용하거나 모델 분석 후 추가하세요.':hasBudget?`추론 예산: ${support.budget_min} 이상${support.budget_max?' · 최대 '+support.budget_max:''}. 출력 한도에도 추론 토큰이 포함됩니다.`:(support.can_disable?'On/Off 지원. ':'이 모델은 추론을 끌 수 없습니다. ')+(support.efforts.length?'지원 강도: '+support.efforts.join(', ')+'. 강도는 토큰 상한이 아닙니다.':'On/Off만 지원합니다.');
+  $('reasoning-hint').textContent=!support?'모델별 추론 지원 정보를 확인하는 중입니다.':!known?'이 모델의 공통 추론 제어는 미확인입니다. 기본값으로 사용하거나 모델 분석 후 추가하세요.':hasBudget?`추론 예산: ${support.budget_min} 이상${support.budget_max?' · 최대 '+support.budget_max:''}. 출력 한도에도 추론 토큰이 포함됩니다.`:(support.can_disable?'On/Off 지원. ':'이 모델은 추론을 끌 수 없습니다. ')+(support.efforts.length?'지원 강도: '+support.efforts.join(', ')+'. 강도는 토큰 상한이 아닙니다.'+(modelProfile?.output_limit_scope==='visible_output'?' 이 모델의 출력 한도는 표시 답변에만 적용되며 추론 토큰은 별도입니다.':''):'On/Off만 지원합니다.');
 }
 
 function editReasoning(){
@@ -133,6 +134,42 @@ function editOutput(){
   }catch{error('공통 요청 JSON 문법을 먼저 확인하세요.');}
 }
 
+function syncCache(value){
+  const control=value.prompt_cache, mode=control?.mode||'provider_default';
+  const support=modelProfile?.prompt_cache, known=support?.status==='supported';
+  $('cache-mode').value=mode;$('cache-mode').disabled=running;
+  for(const option of $('cache-mode').options)option.disabled=option.value==='auto'&&!known;
+  const ttl=control?.ttl_seconds??'', key=control?.key??'';
+  $('cache-ttl').replaceChildren();
+  for(const [val,label] of [['','Provider 기본 TTL'],...(support?.ttl_seconds||[]).map(t=>[String(t),t===86400?'24시간':t===3600?'1시간':t===300?'5분':`${t}초`])]){
+    const option=document.createElement('option');option.value=val;option.textContent=label;$('cache-ttl').append(option);
+  }
+  if(ttl!==''&&!(support?.ttl_seconds||[]).includes(ttl)){
+    const option=document.createElement('option');option.value=String(ttl);option.textContent=`${ttl}초 (지원 미확인)`;option.disabled=true;$('cache-ttl').append(option);
+  }
+  $('cache-ttl').value=String(ttl);$('cache-key').value=key;
+  $('cache-ttl-field').hidden=!(support?.ttl_seconds?.length)&&ttl==='';
+  $('cache-key-field').hidden=!support?.key_supported&&key==='';
+  $('cache-ttl').disabled=running||mode!=='auto'||!known||!support.ttl_seconds.length;
+  $('cache-key').disabled=running||mode!=='auto'||!known||!support.key_supported;
+  $('cache-hint').textContent=!modelProfile?'캐시 지원 정보를 확인하는 중입니다.':!known?'이 모델의 자동 캐시는 미확인입니다. 로컬 서버는 엔진 설정과 실측 검증이 필요합니다.':
+    `${support.enabled_by_default?'Provider 자동 캐시가 기본 활성화되어 있습니다.':'Auto를 선택하면 캐시 활성화를 요청합니다.'} 최소 입력: ${support.min_prefix_tokens==null?'요청에 따라 다르거나 미공개':support.min_prefix_tokens.toLocaleString()+' 토큰'}. 적중은 보장되지 않습니다. 긴 TTL은 쓰기 비용이 늘 수 있습니다.`;
+}
+
+function editCache(){
+  if(running)return;
+  try{
+    const value=JSON.parse($('request-editor').value), mode=$('cache-mode').value;
+    if(mode==='provider_default')delete value.prompt_cache;
+    else{
+      value.prompt_cache={mode:'auto'};
+      if($('cache-ttl').value)value.prompt_cache.ttl_seconds=Number($('cache-ttl').value);
+      if($('cache-key').value)value.prompt_cache.key=$('cache-key').value;
+    }
+    $('request-editor').value=pretty(value);jsonState();
+  }catch{error('공통 요청 JSON 문법을 먼저 확인하세요.');}
+}
+
 async function loadModels(refresh=false){
   const provider=$('provider').value, version=++modelLoad;
   $('model-status').textContent='모델 목록을 조회하는 중입니다…';$('refresh-models').disabled=true;
@@ -167,7 +204,8 @@ function updateLimit(){
 function resetResult(){
   for(const id of ['native-request','native-response','common-response'])pane(id,null);
   state('request-state','대기');state('response-state','대기');state('common-state','대기');
-  for(const id of ['duration','input-tokens','output-tokens','reasoning-tokens','total-tokens'])$(id).textContent='—';
+  for(const id of ['duration','input-tokens','output-tokens','reasoning-tokens','total-tokens','cache-read-tokens','cache-write-tokens','cache-reuse'])$(id).textContent='—';
+  $('cache-result-hint').textContent='캐시 요청과 실제 적중은 다릅니다. 응답의 토큰 사용량으로 확인합니다.';
   $('request-path').textContent='SDK가 전송한 HTTP 요청';$('response-kind').textContent='Provider 원본 응답';
   $('answer-box').hidden=true;$('export').disabled=true;$('finish-reason').textContent='—';
   $('structured-status').hidden=true;$('answer-box').classList.remove('structured');
@@ -201,6 +239,11 @@ function render(data){
   $('execution-detail').textContent=success?`${normalized.model} · ${labels[data.transport]} · ${normalized.usage.completeness}`:data.error?.message||'요청을 확인하세요.';
   $('duration').textContent=data.duration_ms==null?'—':(data.duration_ms/1000).toFixed(2)+'s';
   for(const [id,key] of [['input-tokens','input_tokens'],['output-tokens','output_tokens'],['reasoning-tokens','reasoning_tokens'],['total-tokens','total_tokens']])$(id).textContent=normalized?.usage[key]==null?'미제공':normalized.usage[key].toLocaleString();
+  const usage=normalized?.usage, read=usage?.cache_read_tokens, write=usage?.cache_write_tokens, input=usage?.input_tokens;
+  $('cache-read-tokens').textContent=read==null?'미제공':read.toLocaleString();
+  $('cache-write-tokens').textContent=write==null?'미제공':write.toLocaleString();
+  $('cache-reuse').textContent=read!=null&&input>0?(100*read/input).toFixed(1)+'%':'미제공';
+  $('cache-result-hint').textContent=read>0?'캐시 읽기 적중 확인 · 재사용률은 읽기/전체 입력 토큰입니다. 요금 할인율과 다릅니다.':read===0?'이번 응답의 캐시 읽기는 0입니다. 고정 입력을 유지하고 다시 실행해 비교하세요.':'Provider가 캐시 읽기 토큰을 제공하지 않아 적중 여부를 확인할 수 없습니다.';
   $('finish-reason').textContent=normalized?.finish_reason||'—';
   if(normalized){$('answer-box').hidden=false;$('answer').textContent=normalized.text||`도구 호출 ${normalized.tool_calls.length}개가 반환되었습니다. 공통 응답의 tool_calls를 확인하세요.`;}
   $('answer-label').textContent='정규화된 텍스트';
@@ -241,6 +284,8 @@ $('provider').addEventListener('change',selectProvider);
 $('model').addEventListener('input',queueReasoning);$('request-editor').addEventListener('input',jsonState);
 $('transport').addEventListener('change',()=>{clearTimeout(reasoningTimer);loadReasoning();});
 $('output-mode').addEventListener('change',editOutput);
+for(const id of ['cache-mode','cache-ttl'])$(id).addEventListener('change',editCache);
+$('cache-key').addEventListener('input',editCache);
 for(const id of ['reasoning-mode','reasoning-effort','reasoning-budget'])$(id).addEventListener('change',editReasoning);
 $('reasoning-budget').addEventListener('input',editReasoning);
 $('limit').addEventListener('change',updateLimit);$('refresh-models').addEventListener('click',()=>loadModels(true));

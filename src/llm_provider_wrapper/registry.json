@@ -235,7 +235,21 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults.",
+        "ttl_seconds": [
+          86400
+        ]
+      }
     },
     {
       "id": "openai.gpt-5.4-mini",
@@ -277,7 +291,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "openai.gpt-5.4-nano",
@@ -319,7 +344,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "openai.gpt-5.2",
@@ -361,7 +397,21 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults.",
+        "ttl_seconds": [
+          86400
+        ]
+      }
     },
     {
       "id": "openai.gpt-5.1",
@@ -402,7 +452,21 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults.",
+        "ttl_seconds": [
+          86400
+        ]
+      }
     },
     {
       "id": "openai.gpt-5",
@@ -444,7 +508,21 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults.",
+        "ttl_seconds": [
+          86400
+        ]
+      }
     },
     {
       "id": "openai.gpt-5-mini",
@@ -486,7 +564,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "openai.gpt-5-nano",
@@ -528,7 +617,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "openai.o1",
@@ -569,7 +669,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "openai.o3",
@@ -610,7 +721,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "openai.o3-mini",
@@ -651,7 +773,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "openai.o4-mini",
@@ -692,7 +825,18 @@
         "https://developers.openai.com/api/docs/guides/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "openai",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://developers.openai.com/api/docs/guides/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Minimum depends on request settings. Retention is not an exact expiry or hit guarantee; omitted uses organization/model defaults."
+      }
     },
     {
       "id": "grok.grok-4.7",
@@ -731,10 +875,23 @@
       },
       "evidence": [
         "https://docs.x.ai/developers/model-capabilities/text/reasoning",
-        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs",
+        "https://docs.grok.com/developers/model-capabilities/text/best-practices"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://docs.grok.com/developers/advanced-api-usage/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Stable key improves routing; no hit guarantee. TTL and minimum prefix are undocumented."
+      },
+      "output_limit_scope": "visible_output"
     },
     {
       "id": "grok.grok-4.6",
@@ -773,10 +930,23 @@
       },
       "evidence": [
         "https://docs.x.ai/developers/model-capabilities/text/reasoning",
-        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs",
+        "https://docs.grok.com/developers/model-capabilities/text/best-practices"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://docs.grok.com/developers/advanced-api-usage/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Stable key improves routing; no hit guarantee. TTL and minimum prefix are undocumented."
+      },
+      "output_limit_scope": "visible_output"
     },
     {
       "id": "grok.grok-4.5",
@@ -814,10 +984,23 @@
       },
       "evidence": [
         "https://docs.x.ai/developers/model-capabilities/text/reasoning",
-        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs",
+        "https://docs.grok.com/developers/model-capabilities/text/best-practices"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://docs.grok.com/developers/advanced-api-usage/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Stable key improves routing; no hit guarantee. TTL and minimum prefix are undocumented."
+      },
+      "output_limit_scope": "visible_output"
     },
     {
       "id": "grok.grok-4.3",
@@ -854,10 +1037,23 @@
       },
       "evidence": [
         "https://docs.x.ai/developers/model-capabilities/text/reasoning",
-        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs",
+        "https://docs.grok.com/developers/model-capabilities/text/best-practices"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://docs.grok.com/developers/advanced-api-usage/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "key_supported": true,
+        "notes": "Stable key improves routing; no hit guarantee. TTL and minimum prefix are undocumented."
+      },
+      "output_limit_scope": "visible_output"
     },
     {
       "id": "deepseek.deepseek-flash",
@@ -897,7 +1093,17 @@
       ],
       "verified_at": "2026-12-10",
       "validation": "documented",
-      "top_p_policy": "thinking_min_095"
+      "top_p_policy": "thinking_min_095",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://api-docs.deepseek.com/guides/kv_cache/"
+        ],
+        "verified_at": "2026-12-10",
+        "notes": "Automatic persisted-prefix caching; no common key or TTL control. Minimum prefix is undocumented."
+      }
     },
     {
       "id": "deepseek.deepseek-v4-pro",
@@ -937,7 +1143,17 @@
       ],
       "verified_at": "2026-12-10",
       "validation": "documented",
-      "top_p_policy": "nonthinking"
+      "top_p_policy": "nonthinking",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://api-docs.deepseek.com/guides/kv_cache/"
+        ],
+        "verified_at": "2026-12-10",
+        "notes": "Automatic persisted-prefix caching; no common key or TTL control. Minimum prefix is undocumented."
+      }
     },
     {
       "id": "kimi.kimi-k3.1-pro",
@@ -976,7 +1192,22 @@
         "https://platform.kimi.ai/docs/guide/use-json-mode-feature-of-kimi-api"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "kimi_implicit",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://platform.kimi.ai/docs/guide/context-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "TTL locks at first write; a hit renews the original TTL. Minimum prefix is undocumented. Writes may incur charges."
+      }
     },
     {
       "id": "kimi.kimi-k3.1-pro-highspeed",
@@ -1015,7 +1246,22 @@
         "https://platform.kimi.ai/docs/guide/use-json-mode-feature-of-kimi-api"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "kimi_implicit",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://platform.kimi.ai/docs/guide/context-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "TTL locks at first write; a hit renews the original TTL. Minimum prefix is undocumented. Writes may incur charges."
+      }
     },
     {
       "id": "kimi.kimi-k2.5",
@@ -1091,7 +1337,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 512
+      }
     },
     {
       "id": "anthropic.claude-opus-4-6",
@@ -1131,7 +1393,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 4096
+      }
     },
     {
       "id": "anthropic.claude-sonnet-4-6",
@@ -1171,7 +1449,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 1024
+      }
     },
     {
       "id": "anthropic.claude-opus-5-5",
@@ -1212,7 +1506,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 512
+      }
     },
     {
       "id": "anthropic.claude-sonnet-5-5",
@@ -1253,7 +1563,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 512
+      }
     },
     {
       "id": "anthropic.claude-haiku-4-5",
@@ -1285,7 +1611,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/thinking"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 4096
+      }
     },
     {
       "id": "anthropic.claude-sonnet-4-5",
@@ -1317,7 +1659,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/thinking"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 1024
+      }
     },
     {
       "id": "anthropic.claude-opus-4-5",
@@ -1349,7 +1707,23 @@
         "https://platform.claude.com/docs/en/build-with-claude/thinking"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "anthropic_auto",
+        "enabled_by_default": false,
+        "evidence": [
+          "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        ],
+        "verified_at": "2026-12-10",
+        "ttl_seconds": [
+          300,
+          3600
+        ],
+        "default_ttl_seconds": 300,
+        "notes": "Automatic breakpoint advances with the conversation. Requires an exact eligible prefix; longer TTL may increase write cost.",
+        "min_prefix_tokens": 4096
+      }
     },
     {
       "id": "gemini.gemini-3.1-flash-lite",
@@ -1390,7 +1764,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 4096,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     },
     {
       "id": "gemini.gemini-3.1-flash-lite-preview",
@@ -1431,7 +1816,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 4096,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     },
     {
       "id": "gemini.gemini-3-flash-preview",
@@ -1472,7 +1868,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 4096,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     },
     {
       "id": "gemini.gemini-3.1-pro-preview",
@@ -1512,7 +1919,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 4096,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     },
     {
       "id": "gemini.gemini-3-pro-preview",
@@ -1551,7 +1969,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 4096,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     },
     {
       "id": "gemini.gemini-2.5-flash",
@@ -1587,7 +2016,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 2048,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     },
     {
       "id": "gemini.gemini-2.5-flash-lite",
@@ -1623,7 +2063,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 2048,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     },
     {
       "id": "gemini.gemini-2.5-pro",
@@ -1659,7 +2110,18 @@
         "https://ai.google.dev/gemini-api/docs/structured-output"
       ],
       "verified_at": "2026-12-10",
-      "validation": "documented"
+      "validation": "documented",
+      "prompt_cache": {
+        "status": "supported",
+        "strategy": "provider_managed",
+        "enabled_by_default": true,
+        "evidence": [
+          "https://aistudio.google.com/docs/caching"
+        ],
+        "verified_at": "2026-12-10",
+        "min_prefix_tokens": 2048,
+        "notes": "Implicit caching is best effort. Explicit cache resources and their TTL are a separate lifecycle, outside this policy."
+      }
     }
   ]
 }

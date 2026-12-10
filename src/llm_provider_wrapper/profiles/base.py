@@ -5,6 +5,7 @@ from ..capabilities import Capabilities
 from ..config import ProviderConfig
 from ..errors import InvalidRequestError, UnsupportedFeatureError
 from ..models import GenerateRequest
+from ..prompt_cache import map_prompt_cache
 from ..reasoning import map_reasoning
 from ..registry import get_model_profile, get_provider_definition, get_transport_definition
 from ..structured import map_output_format
@@ -88,7 +89,11 @@ class ProviderProfile:
 
     def native_options(self, request: GenerateRequest, config: ProviderConfig) -> dict[str, Any]:
         result = dict(request.provider_options)
-        for mapped in (map_reasoning(request, config), map_output_format(request, config)):
+        for mapped in (
+            map_reasoning(request, config),
+            map_output_format(request, config),
+            map_prompt_cache(request, config),
+        ):
             for key, value in mapped.items():
                 previous = result.get(key)
                 if key == "output_config" and isinstance(previous, dict):

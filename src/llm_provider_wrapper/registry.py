@@ -31,6 +31,57 @@ class ReasoningCapabilities(StrictModel):
     default_budget: int | None = Field(default=None, ge=1, strict=True)
 
 
+class PromptCacheCapabilities(StrictModel):
+    status: Literal["supported", "unknown"] = "unknown"
+    strategy: Literal["provider_managed", "openai", "anthropic_auto", "kimi_implicit"] | None = None
+    enabled_by_default: bool | None = None
+    ttl_seconds: tuple[int, ...] = ()
+    default_ttl_seconds: int | None = Field(default=None, gt=0, strict=True)
+    key_supported: bool = False
+    min_prefix_tokens: int | None = Field(default=None, gt=0, strict=True)
+    notes: str = ""
+    evidence: tuple[str, ...] = ()
+    verified_at: str | None = None
+
+    @model_validator(mode="after")
+    def check_policy(self):
+        if self.status == "unknown":
+            if (
+                self.strategy is not None
+                or self.enabled_by_default is not None
+                or self.ttl_seconds
+                or self.default_ttl_seconds is not None
+                or self.key_supported
+                or self.min_prefix_tokens is not None
+            ):
+                raise ValueError("Unknown cache support cannot declare controls")
+            return self
+        if not self.strategy or self.enabled_by_default is None:
+            raise ValueError("Cache support requires a strategy and default activation")
+        allowed_ttls = {
+            "provider_managed": set(),
+            "openai": {86400},
+            "anthropic_auto": {300, 3600},
+            "kimi_implicit": {300, 3600},
+        }
+        if (
+            len(set(self.ttl_seconds)) != len(self.ttl_seconds)
+            or any(type(v) is not int for v in self.ttl_seconds)
+            or set(self.ttl_seconds) - allowed_ttls[self.strategy]
+        ):
+            raise ValueError("Unsupported cache TTL for strategy")
+        if (
+            self.default_ttl_seconds is not None
+            and self.default_ttl_seconds not in self.ttl_seconds
+        ):
+            raise ValueError("Default cache TTL must be supported")
+        if self.key_supported and self.strategy not in {"provider_managed", "openai"}:
+            raise ValueError("Cache strategy does not support keys")
+        if self.enabled_by_default != (self.strategy != "anthropic_auto"):
+            raise ValueError("Cache activation conflicts with strategy")
+        return self
+
+
 class SamplingRule(StrictModel):
     pattern: str
     policy: Literal["locked", "fixed_temperature"]
@@ -83,8 +134,10 @@ class ModelProfile(StrictModel):
         | None
     ) = None
     reasoning: ReasoningCapabilities = Field(default_factory=ReasoningCapabilities)
+    prompt_cache: PromptCacheCapabilities = Field(default_factory=PromptCacheCapabilities)
     output_modes: tuple[OutputMode, ...] = ()
     output_with_tools: bool = False
+    output_limit_scope: Literal["all_output", "visible_output", "unknown"] = "unknown"
     features: dict[str, Support] = Field(default_factory=dict)
     top_p_policy: Literal["never", "thinking_min_095", "nonthinking"] = "never"
     evidence: tuple[str, ...] = ()
@@ -99,6 +152,17 @@ class ModelProfile(StrictModel):
             raise ValueError("Reasoning support requires a wire strategy")
         if self.reasoning.on_effort and self.reasoning.on_effort not in self.reasoning.efforts:
             raise ValueError("Default on effort must be supported")
+        cache_wire = self.prompt_cache.strategy
+        cache_transports = {
+            "provider_managed": {"openai_chat", "openai_responses", "gemini_native"},
+            "openai": {"openai_chat", "openai_responses"},
+            "anthropic_auto": {"anthropic_messages"},
+            "kimi_implicit": {"openai_chat", "openai_responses"},
+        }
+        if cache_wire and set(self.transports) - cache_transports[cache_wire]:
+            raise ValueError("Cache strategy is incompatible with transport")
+        if self.prompt_cache.key_supported and "gemini_native" in self.transports:
+            raise ValueError("GenerateContent implicit caching has no cache key")
         wire = self.reasoning_wire
         if wire:
             allowed = {

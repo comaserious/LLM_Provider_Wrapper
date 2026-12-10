@@ -9,6 +9,7 @@ from .models import (
     Message,
     OutputFormat,
     ParsedResponse,
+    PromptCacheConfig,
     ReasoningConfig,
     StructuredOutput,
     TextBlock,
@@ -17,9 +18,11 @@ from .models import (
     ToolDefinition,
     ToolResultBlock,
 )
+from .prompt_cache import get_prompt_cache_capabilities
 from .reasoning import ReasoningCapabilities, get_reasoning_capabilities
 from .registry import (
     ModelProfile,
+    PromptCacheCapabilities,
     get_model_profile,
     list_model_profiles,
     list_providers,
@@ -43,6 +46,9 @@ __all__ = [
     "StructuredOutput",
     "ParsedResponse",
     "ModelProfile",
+    "PromptCacheConfig",
+    "PromptCacheCapabilities",
+    "get_prompt_cache_capabilities",
     "get_model_profile",
     "list_model_profiles",
     "list_providers",

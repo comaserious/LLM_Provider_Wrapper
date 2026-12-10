@@ -353,3 +353,47 @@ async def test_playground_json_validation_is_visible_in_common_response(monkeypa
     assert data["common_response"]["structured_output"]["data"] is None
     assert data["common_response"]["usage"]["total_tokens"] == 28
     assert data["exchanges"][0]["request"]["body"]["text"]["format"]["type"] == "json_schema"
+
+
+async def test_cache_profile_and_real_trace_are_consistent(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "private-test-key")
+    seen = []
+
+    def handler(req):
+        seen.append(json.loads(req.content))
+        raw = json.loads(Path("tests/fixtures/providers/anthropic/text.json").read_text())[
+            "native_responses"
+        ][0]["body"]
+        raw["usage"] = {
+            "input_tokens": 10,
+            "output_tokens": 2,
+            "cache_read_input_tokens": 1024,
+            "cache_creation_input_tokens": 0,
+        }
+        return httpx.Response(200, json=raw)
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        profile = (
+            await c.get("/api/profile/anthropic", params={"model": "claude-haiku-5-5"})
+        ).json()
+        assert profile["prompt_cache"]["ttl_seconds"] == [300, 3600]
+        assert profile["prompt_cache"]["enabled_by_default"] is False
+        req = common() | {"prompt_cache": {"mode": "auto", "ttl_seconds": 300}}
+        result = (
+            await c.post(
+                "/api/run",
+                json={"provider": "anthropic", "model": "claude-haiku-5-5", "request": req},
+            )
+        ).json()
+        assert result["common_request"]["prompt_cache"] == req["prompt_cache"]
+        assert result["exchanges"][0]["request"]["body"]["cache_control"] == {
+            "type": "ephemeral",
+            "ttl": "5m",
+        }
+        assert result["common_response"]["usage"]["input_tokens"] == 1034
+        assert result["common_response"]["usage"]["cache_read_tokens"] == 1024
+        html = (await c.get("/")).text
+        assert 'id="cache-mode"' in html and 'id="cache-read-tokens"' in html

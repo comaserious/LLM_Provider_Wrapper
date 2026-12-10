@@ -18,3 +18,9 @@
 ## 통합 레지스트리 사용
 
 모델 메타데이터 원본은 `src/llm_provider_wrapper/registry.json`입니다. 새 모델의 기능·reasoning·출력 형식·옵션 제한은 [통합 모델 프로필](model-registry.md)에 따라 등록합니다. 외부 프로젝트에서는 검증한 로컬 모델을 `register_model_profile`로 추가할 수 있습니다. 기존 공급사 변환을 재사용해도 새로운 alias/서버 조합의 검증은 따로 필요합니다.
+
+## 입력 캐시 검증
+
+`ModelProfile.prompt_cache`에 기본 활성화 여부·실제 요청 전략·TTL/키·최소 접두부 길이·근거/확인일을 기록합니다. 미공개 최소값은 null, 미등록/로컬은 unknown으로 남깁니다. 네이티브와 공통 캐시 옵션 중복, 지원하지 않는 TTL/키, 정책 생략 시 호환성을 먼저 테스트하세요. 캐시 자동화는 호출·프롬프트 패딩을 숨겨서 추가하지 않습니다.
+
+실제 SDK HTTP 경계에서 일반/스트림 요청 및 사용량을 검증한 다음, 명시적인 유료 [`tools.cache_probe`](prompt-cache.md)로 동일 입력을 최대 3회 반복합니다. `cache_read_tokens > 0`만 실제 적중이며 0·미제공·잔액 오류는 구분해서 보고합니다. 입력 토큰에 읽기/쓰기가 포함되는지 확인해 중복 합산을 막고, 출력 한도가 추론까지 제한하는지도 `output_limit_scope`와 실제 사용량으로 기록합니다. Gemini explicit cache 등의 별도 자원 생명주기는 implicit 정책에 섞지 않습니다.

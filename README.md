@@ -228,3 +228,5 @@ uv run python -m tools.provider_probe --profile tests/profiles/openai.yaml --liv
 현재 콘텐츠 블록은 텍스트·도구 호출·도구 결과입니다. 향후 이미지/오디오/비디오/파일을 타입 union에 추가하고 입력 지원과 출력 생성을 별도로 선언할 수 있습니다. 이미지·오디오 사용량은 토큰에 임의 환산하지 않고 별도 상세 사용량으로 확장합니다. 임베딩은 별도 작업 인터페이스로 분리할 예정입니다.
 
 공개 계약은 SemVer를 따릅니다. 새 선택 필드/블록은 minor 변경으로 문서화하고, 의미 변경·필수 필드 추가·삭제는 호환성 변경으로 취급합니다. 현재 0.x에서는 호환성 변경을 minor 버전에 명시합니다. 알 수 없는 블록은 거부하므로 새 타입을 사용하려면 지원 버전으로 업데이트해야 합니다.
+
+공통 입력 캐시는 [`PromptCacheConfig(mode="auto")`](docs/prompt-cache.md)로 요청합니다. 모델별 지원 TTL·키를 검증하며 Provider Lab의 **캐시 반복 테스트** 프리셋과 읽기/쓰기/재사용률 표시로 확인할 수 있습니다. [실제 캐시 적중 검증 결과](docs/cache-verification-2026-12-10.md)에는 OpenAI 두 API와 Anthropic/Gemini/Grok/Kimi 결과를 기록했습니다.

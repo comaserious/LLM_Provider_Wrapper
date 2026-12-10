@@ -144,6 +144,22 @@ class ReasoningConfig(StrictModel):
         return self
 
 
+class PromptCacheConfig(StrictModel):
+    """Opt into automatic prefix caching; no policy guarantees a cache hit."""
+
+    mode: Literal["provider_default", "auto"] = "provider_default"
+    ttl_seconds: int | None = Field(default=None, gt=0, strict=True)
+    key: str | None = Field(default=None, min_length=1, max_length=256, strict=True)
+
+    @model_validator(mode="after")
+    def validate_controls(self):
+        if self.mode != "auto" and (self.ttl_seconds is not None or self.key is not None):
+            raise ValueError("Cache TTL/key require mode=auto")
+        if self.key is not None and not self.key.strip():
+            raise ValueError("Cache key must not be blank")
+        return self
+
+
 class OutputFormat(StrictModel):
     type: Literal["json_schema", "json_object"] = "json_schema"
     name: str = Field(default="response", min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
@@ -188,6 +204,7 @@ class GenerateRequest(StrictModel):
     stop: list[str] | None = None
     reasoning: ReasoningConfig | None = None
     output_format: OutputFormat | None = None
+    prompt_cache: PromptCacheConfig | None = None
     provider_options: dict[str, JsonValue] = Field(default_factory=dict)
     run_id: str | None = None
 
