@@ -73,6 +73,22 @@ def build_adapter(config, *, http_client=None):
             **({"http_client": http_client} if http_client else {}),
         )
         return AnthropicMessagesAdapter(config, AnthropicProfile("anthropic"), anthropic_sdk)
+    if config.transport == "gemini_native":
+        try:
+            from google import genai
+            from google.genai import types
+        except ImportError:
+            raise MissingDependencyError("Install llm-provider-wrapper[gemini]") from None
+        from .adapters.gemini_native import GeminiNativeAdapter
+
+        options = types.HttpOptions(
+            base_url=config.base_url,
+            timeout=int(config.timeout_seconds * 1000),
+            retry_options=types.HttpRetryOptions(attempts=1),
+            **({"httpx_async_client": http_client} if http_client else {}),
+        )
+        google_sdk = genai.Client(api_key=key, http_options=options)
+        return GeminiNativeAdapter(config, ProviderProfile("gemini"), google_sdk)
     raise UnsupportedFeatureError("Transport is not implemented")
 
 

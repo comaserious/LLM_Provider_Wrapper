@@ -1,0 +1,21 @@
+{
+  "native_request_expected": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "hello"
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "maxOutputTokens": 128
+    }
+  },
+  "common_response_expected": {
+    "text": "hello",
+    "total_tokens": 28
+  }
+}

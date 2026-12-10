@@ -1,4 +1,5 @@
 from typing import Any
+
 from ..errors import InvalidRequestError, ProtocolError
 from ..models import (
     ContentBlock,
