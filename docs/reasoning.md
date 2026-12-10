@@ -61,7 +61,7 @@ Claude Opus4.5는 native effort도 제공하지만 공통 인터페이스에서�
 
 공통 reasoning과 native `reasoning`/`reasoning_effort`/`thinking`/`thinking_config` 또는 `output_config.effort`를 동시에 지정하면 `InvalidRequestError`입니다. 두 설정이 같아도 어느 쪽을 적용할지 추측하지 않습니다. `output_config.format` 등 다른 필드는 병합하여 보존합니다. 공통 reasoning을 생략한 native 옵션 경로는 기존 동작을 유지합니다.
 
-새 모델은 [분석 템플릿](providers/_template.md)에 공식 근거, 모델/서버 버전, on/off 의미, 정확한 강도와 예산 범위, 실제 native 요청, 토큰 집계를 기록하세요. `src/llm_provider_wrapper/reasoning.py`에 명시적 모델 정책을 추가하고 `tests/replay/test_reasoning.py`에 기대 HTTP 필드 및 미지원 설정의 사전 거부 테스트를 추가합니다. 실제 호출은 별도로 검증합니다. OpenAI 호환 서버라는 이유만으로 reasoning_effort가 정확히 적용된다고 가정하지 않습니다. 예를 들어 Ollama GPT-OSS는 none을 low로 변환하므로 off라고 표시할 수 없습니다.
+새 모델은 [분석 템플릿](providers/_template.md)에 공식 근거, 모델/서버 버전, on/off 의미, 정확한 강도와 예산 범위, 실제 native 요청, 토큰 집계를 기록하세요. `src/llm_provider_wrapper/registry.json`에 명시적 모델 정책을 추가하고 `tests/replay/test_reasoning.py`에 기대 HTTP 필드 및 미지원 설정의 사전 거부 테스트를 추가합니다. 실제 호출은 별도로 검증합니다. OpenAI 호환 서버라는 이유만으로 reasoning_effort가 정확히 적용된다고 가정하지 않습니다. 예를 들어 Ollama GPT-OSS는 none을 low로 변환하므로 off라고 표시할 수 없습니다.
 
 ## 근거
 

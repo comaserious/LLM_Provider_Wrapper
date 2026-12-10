@@ -1,0 +1,1665 @@
+{
+  "schema_version": 1,
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "default_transport": "openai_responses",
+      "transports": [
+        "openai_responses",
+        "openai_chat"
+      ],
+      "base_url": "https://api.openai.com/v1",
+      "default_model": "gpt-5.4-mini",
+      "key_envs": [
+        "OPENAI_API_KEY"
+      ],
+      "native_options": {
+        "openai_chat": [
+          "reasoning_effort"
+        ]
+      },
+      "sampling_rules": [
+        {
+          "pattern": "^(gpt-5|o1|o3|o4)",
+          "policy": "locked"
+        }
+      ],
+      "validation_profile": "openai"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "default_transport": "anthropic_messages",
+      "transports": [
+        "anthropic_messages"
+      ],
+      "base_url": "https://api.anthropic.com",
+      "default_model": "claude-haiku-5-5",
+      "key_envs": [
+        "ANTHROPIC_API_KEY"
+      ],
+      "native_options": {},
+      "sampling_rules": [
+        {
+          "pattern": "(-4-7|-5-)",
+          "policy": "locked"
+        }
+      ],
+      "forbid_combined_sampling": true,
+      "validation_profile": "generic"
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "default_transport": "gemini_native",
+      "transports": [
+        "gemini_native"
+      ],
+      "base_url": "https://generativelanguage.googleapis.com",
+      "default_model": "gemini-3.1-flash-lite",
+      "key_envs": [
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY"
+      ],
+      "native_options": {},
+      "sampling_rules": [],
+      "validation_profile": "generic"
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "default_transport": "openai_responses",
+      "transports": [
+        "openai_responses",
+        "openai_chat"
+      ],
+      "base_url": "https://api.x.ai/v1",
+      "default_model": "grok-4.7",
+      "key_envs": [
+        "XAI_API_KEY"
+      ],
+      "native_options": {},
+      "sampling_rules": [],
+      "validation_profile": "generic"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "default_transport": "openai_chat",
+      "transports": [
+        "openai_chat"
+      ],
+      "base_url": "https://api.deepseek.com/v1",
+      "default_model": "deepseek-flash",
+      "key_envs": [
+        "DEEPSEEK_API_KEY"
+      ],
+      "native_options": {
+        "openai_chat": [
+          "thinking",
+          "reasoning_effort"
+        ]
+      },
+      "sampling_rules": [],
+      "validation_profile": "deepseek"
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi",
+      "default_transport": "openai_chat",
+      "transports": [
+        "openai_chat"
+      ],
+      "base_url": "https://api.moonshot.ai/v1",
+      "default_model": "kimi-k3.1-pro",
+      "key_envs": [
+        "MOONSHOT_API_KEY"
+      ],
+      "native_options": {
+        "openai_chat": [
+          "thinking",
+          "reasoning_effort"
+        ]
+      },
+      "sampling_rules": [
+        {
+          "pattern": "^kimi-(k3|k2\\.5)",
+          "policy": "fixed_temperature"
+        }
+      ],
+      "validation_profile": "kimi"
+    },
+    {
+      "id": "local",
+      "name": "Local / Ollama",
+      "default_transport": "openai_chat",
+      "transports": [
+        "openai_chat"
+      ],
+      "base_url": null,
+      "default_model": "",
+      "key_envs": [
+        "LOCAL_API_KEY"
+      ],
+      "native_options": {},
+      "sampling_rules": [],
+      "feature_overrides": {
+        "stream": "unknown"
+      },
+      "validation_profile": "generic"
+    }
+  ],
+  "transports": {
+    "openai_chat": {
+      "options": [
+        "max_output_tokens",
+        "temperature",
+        "top_p",
+        "stop"
+      ],
+      "native_options": []
+    },
+    "openai_responses": {
+      "options": [
+        "max_output_tokens",
+        "temperature",
+        "top_p"
+      ],
+      "native_options": [
+        "reasoning"
+      ]
+    },
+    "anthropic_messages": {
+      "options": [
+        "max_output_tokens",
+        "temperature",
+        "top_p",
+        "stop"
+      ],
+      "native_options": [
+        "thinking",
+        "output_config"
+      ]
+    },
+    "gemini_native": {
+      "options": [
+        "max_output_tokens",
+        "temperature",
+        "top_p",
+        "stop"
+      ],
+      "native_options": [
+        "thinking_config"
+      ]
+    }
+  },
+  "models": [
+    {
+      "id": "openai.gpt-5.4",
+      "provider": "openai",
+      "models": [
+        "gpt-5.4"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.gpt-5.4-mini",
+      "provider": "openai",
+      "models": [
+        "gpt-5.4-mini"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.gpt-5.4-nano",
+      "provider": "openai",
+      "models": [
+        "gpt-5.4-nano"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.gpt-5.2",
+      "provider": "openai",
+      "models": [
+        "gpt-5.2"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.gpt-5.1",
+      "provider": "openai",
+      "models": [
+        "gpt-5.1"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.gpt-5",
+      "provider": "openai",
+      "models": [
+        "gpt-5"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.gpt-5-mini",
+      "provider": "openai",
+      "models": [
+        "gpt-5-mini"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.gpt-5-nano",
+      "provider": "openai",
+      "models": [
+        "gpt-5-nano"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.o1",
+      "provider": "openai",
+      "models": [
+        "o1"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.o3",
+      "provider": "openai",
+      "models": [
+        "o3"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.o3-mini",
+      "provider": "openai",
+      "models": [
+        "o3-mini"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "openai.o4-mini",
+      "provider": "openai",
+      "models": [
+        "o4-mini"
+      ],
+      "transports": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "snapshots": "openai_date",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/reasoning",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "grok.grok-4.7",
+      "provider": "grok",
+      "models": [
+        "grok-4.7"
+      ],
+      "transports": [
+        "openai_responses",
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning",
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "grok.grok-4.6",
+      "provider": "grok",
+      "models": [
+        "grok-4.6"
+      ],
+      "transports": [
+        "openai_responses",
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning",
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "grok.grok-4.5",
+      "provider": "grok",
+      "models": [
+        "grok-4.5"
+      ],
+      "transports": [
+        "openai_responses",
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning",
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "grok.grok-4.3",
+      "provider": "grok",
+      "models": [
+        "grok-4.3"
+      ],
+      "transports": [
+        "openai_responses",
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium"
+        ],
+        "on_effort": "low",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning",
+        "https://docs.x.ai/developers/model-capabilities/text/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "deepseek.deepseek-flash",
+      "provider": "deepseek",
+      "models": [
+        "deepseek-flash"
+      ],
+      "transports": [
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/",
+        "https://api-docs.deepseek.com/guides/json_mode/"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented",
+      "top_p_policy": "thinking_min_095"
+    },
+    {
+      "id": "deepseek.deepseek-v4-pro",
+      "provider": "deepseek",
+      "models": [
+        "deepseek-v4-pro"
+      ],
+      "transports": [
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/",
+        "https://api-docs.deepseek.com/guides/json_mode/"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented",
+      "top_p_policy": "nonthinking"
+    },
+    {
+      "id": "kimi.kimi-k3.1-pro",
+      "provider": "kimi",
+      "models": [
+        "kimi-k3.1-pro"
+      ],
+      "transports": [
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "on_effort": "max",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.kimi.ai/docs/guide/use-reasoning-effort",
+        "https://platform.kimi.ai/docs/guide/use-json-mode-feature-of-kimi-api"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "kimi.kimi-k3.1-pro-highspeed",
+      "provider": "kimi",
+      "models": [
+        "kimi-k3.1-pro-highspeed"
+      ],
+      "transports": [
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "effort",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "on_effort": "max",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.kimi.ai/docs/guide/use-reasoning-effort",
+        "https://platform.kimi.ai/docs/guide/use-json-mode-feature-of-kimi-api"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "kimi.kimi-k2.5",
+      "provider": "kimi",
+      "models": [
+        "kimi-k2.5"
+      ],
+      "transports": [
+        "openai_chat"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_toggle",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [],
+        "on_effort": null,
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.kimi.ai/docs/guide/use-reasoning-effort",
+        "https://platform.kimi.ai/docs/guide/use-json-mode-feature-of-kimi-api"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-haiku-5-5",
+      "provider": "anthropic",
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "adaptive",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking",
+        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-opus-4-6",
+      "provider": "anthropic",
+      "models": [
+        "claude-opus-4-6"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "adaptive",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking",
+        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-sonnet-4-6",
+      "provider": "anthropic",
+      "models": [
+        "claude-sonnet-4-6"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "adaptive",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking",
+        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-opus-5-5",
+      "provider": "anthropic",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "adaptive",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking",
+        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-sonnet-5-5",
+      "provider": "anthropic",
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "adaptive",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "on_effort": "medium",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking",
+        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-haiku-4-5",
+      "provider": "anthropic",
+      "models": [
+        "claude-haiku-4-5"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "thinking_budget",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [],
+        "on_effort": null,
+        "budget_min": 1024,
+        "budget_max": null,
+        "default_budget": 1024
+      },
+      "output_modes": [],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-sonnet-4-5",
+      "provider": "anthropic",
+      "models": [
+        "claude-sonnet-4-5"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "thinking_budget",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [],
+        "on_effort": null,
+        "budget_min": 1024,
+        "budget_max": null,
+        "default_budget": 1024
+      },
+      "output_modes": [],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "anthropic.claude-opus-4-5",
+      "provider": "anthropic",
+      "models": [
+        "claude-opus-4-5"
+      ],
+      "transports": [
+        "anthropic_messages"
+      ],
+      "snapshots": "anthropic_date",
+      "reasoning_wire": "thinking_budget",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [],
+        "on_effort": null,
+        "budget_min": 1024,
+        "budget_max": null,
+        "default_budget": 1024
+      },
+      "output_modes": [],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://platform.claude.com/docs/en/build-with-claude/thinking"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-3.1-flash-lite",
+      "provider": "gemini",
+      "models": [
+        "gemini-3.1-flash-lite"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_level",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-3.1-flash-lite-preview",
+      "provider": "gemini",
+      "models": [
+        "gemini-3.1-flash-lite-preview"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_level",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-3-flash-preview",
+      "provider": "gemini",
+      "models": [
+        "gemini-3-flash-preview"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_level",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-3.1-pro-preview",
+      "provider": "gemini",
+      "models": [
+        "gemini-3.1-pro-preview"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_level",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-3-pro-preview",
+      "provider": "gemini",
+      "models": [
+        "gemini-3-pro-preview"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "thinking_level",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [
+          "low",
+          "high"
+        ],
+        "on_effort": "high",
+        "budget_min": null,
+        "budget_max": null,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": true,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-2.5-flash",
+      "provider": "gemini",
+      "models": [
+        "gemini-2.5-flash"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "gemini_budget",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [],
+        "on_effort": null,
+        "budget_min": 1,
+        "budget_max": 24576,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-2.5-flash-lite",
+      "provider": "gemini",
+      "models": [
+        "gemini-2.5-flash-lite"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "gemini_budget",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": true,
+        "efforts": [],
+        "on_effort": null,
+        "budget_min": 512,
+        "budget_max": 24576,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    },
+    {
+      "id": "gemini.gemini-2.5-pro",
+      "provider": "gemini",
+      "models": [
+        "gemini-2.5-pro"
+      ],
+      "transports": [
+        "gemini_native"
+      ],
+      "snapshots": "none",
+      "reasoning_wire": "gemini_budget",
+      "reasoning": {
+        "status": "supported",
+        "can_disable": false,
+        "efforts": [],
+        "on_effort": null,
+        "budget_min": 128,
+        "budget_max": 32768,
+        "default_budget": null
+      },
+      "output_modes": [
+        "json_schema",
+        "json_object"
+      ],
+      "output_with_tools": false,
+      "features": {
+        "tools": "supported",
+        "usage": "supported"
+      },
+      "evidence": [
+        "https://ai.google.dev/gemini-api/docs/thinking",
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_at": "2026-12-10",
+      "validation": "documented"
+    }
+  ]
+}

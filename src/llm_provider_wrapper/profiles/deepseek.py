@@ -1,4 +1,5 @@
 from ..errors import UnsupportedFeatureError
+from ..registry import get_model_profile
 from .base import ProviderProfile
 
 
@@ -10,8 +11,9 @@ class DeepSeekProfile(ProviderProfile):
         if enabled and request.temperature is not None:
             raise UnsupportedFeatureError("temperature has no effect in DeepSeek thinking mode")
         if request.top_p is not None:
-            allowed = (config.model == "deepseek-flash" and enabled and request.top_p >= 0.95) or (
-                config.model == "deepseek-v4-pro" and not enabled
+            policy = get_model_profile(config).top_p_policy
+            allowed = (policy == "thinking_min_095" and enabled and request.top_p >= 0.95) or (
+                policy == "nonthinking" and not enabled
             )
             if not allowed:
                 raise UnsupportedFeatureError("top_p is ignored or clamped for this DeepSeek mode")

@@ -18,7 +18,7 @@ uv sync --python 3.14 --all-extras --group dev
 pip install "/absolute/path/to/llm_provider_wrapper[all]"
 ```
 
-선택 의존성은 `openai`, `anthropic`, `gemini`, `all`, `fastapi`입니다. 기본 설치는 Pydantic만 필요합니다. Grok·DeepSeek·Kimi·로컬 호환 서버에는 `openai` extra를 사용합니다.
+선택 의존성은 `openai`, `anthropic`, `gemini`, `all`, `fastapi`입니다. 기본 의존성은 Pydantic과 jsonschema입니다. Grok·DeepSeek·Kimi·로컬 호환 서버에는 `openai` extra를 사용합니다.
 
 ## 공통 호출
 
@@ -87,6 +87,31 @@ support = get_reasoning_capabilities(config)  # 모델별 off/강도/예산 지�
 
 OpenAI Chat/Responses 모두 같은 공통 필드를 사용합니다. 지원하지 않는 off·강도·예산과 native 옵션 충돌은 전송 전에 거부합니다. 미등록 모델과 로컬 서버는 추론 제어를 미확인으로 처리합니다. 추론 토큰은 출력 토큰에 포함되므로 별도로 더하지 않습니다. [모델별 지원과 사용법](docs/reasoning.md)을 확인하세요.
 
+## 구조화된 출력
+
+```python
+from pydantic import BaseModel
+
+class Decision(BaseModel):
+    action: str
+    reason: str
+
+# request에는 output_format을 생략합니다.
+result = await client.generate_parsed(request, Decision)
+if result.parsed is not None:
+    print(result.parsed.action)
+else:
+    print(result.response.structured_output.status)
+```
+
+JSON Schema를 직접 쓰려면 `GenerateRequest(output_format=OutputFormat(json_schema=...))` 또는 `OutputFormat.from_pydantic(Decision)`을 사용합니다. 최종 응답의 `structured_output`에서 검증 상태와 데이터를 확인합니다. 스트림도 완료 이벤트에서 같은 검증을 적용합니다.
+
+기본 `json_schema`는 native 스키마 출력을 요구합니다. DeepSeek/Kimi의 확인된 JSON 모드는 `generate_parsed(request, Decision, mode="json_object")`로 명시합니다. 미지원 방식을 자동 전환하지 않습니다. 거절·출력 잘림·도구 호출·검증 실패를 구분하고 실제 사용량을 유지하며 자동 재요청하지 않습니다. [상세 사용법과 모델별 차이](docs/structured-output.md)를 확인하세요.
+
+## 통합 모델 프로필
+
+모델·기능·reasoning·출력 형식·샘플링 제한은 `src/llm_provider_wrapper/registry.json`에서 관리합니다. `list_providers()`, `list_model_profiles()`, `get_model_profile(config)`로 조회하고 외부 프로젝트는 `register_model_profile(...)`로 검증한 로컬 모델을 추가할 수 있습니다. 화면도 같은 데이터를 사용합니다. [프로필 추가 절차](docs/model-registry.md)를 확인하세요.
+
 ## 스트리밍
 
 ```python
@@ -154,6 +179,7 @@ uv run python -m tools.playground
 2. OpenAI는 **Responses API / Chat Completions** 중 사용할 형식을 선택합니다.
    Reasoning 기본값/On/Off와 모델별 추론 강도를 선택합니다. 예산 방식 모델은 토큰 예산을 입력할 수 있습니다. JSON과 설정은 양방향으로 동기화됩니다.
 3. 공통 요청 JSON을 편집하거나 기본 대화·도구 호출·다중 대화 프리셋을 선택합니다.
+   구조화 출력은 **JSON 추출** 프리셋과 **출력 형식** 선택을 사용하고 공통 요청에서 스키마를 편집합니다. 결과에는 검증 상태와 검증된 데이터가 표시됩니다.
 4. 실행하면 **공통 요청 → 실제 HTTP 요청 → Provider 원본 응답 → 공통 응답**을 비교할 수 있습니다. 입력·출력·추론·총 토큰과 소요 시간도 표시됩니다.
 
 각 실행은 실제 API를 호출하므로 요금이 발생할 수 있습니다. 도구 프리셋은 도구 호출을 확인하며 도구를 실행하지 않습니다. 스트림 검사는 원본 SSE와 최종 공통 응답을 수신 완료 후 표시합니다. 결과 복사와 JSON 내보내기를 지원합니다.
@@ -183,7 +209,7 @@ uv run mypy src/llm_provider_wrapper
 uv run python -m tools.provider_probe --profile tests/profiles/openai.yaml
 ```
 
-기본 테스트는 네트워크를 차단합니다. wheel 테스트는 별도 환경에 기본 Pydantic 의존성만 준비해 SDK 없는 import/설치를 검증합니다. fixture 검증을 실제 모델 검증으로 표시하지 않습니다.
+기본 테스트는 네트워크를 차단합니다. wheel 테스트는 별도 환경에 기본 의존성만 준비해 SDK 없이 레지스트리 조회와 스키마 검증이 가능한지 검사합니다. fixture 검증을 실제 모델 검증으로 표시하지 않습니다.
 
 실제 연결은 키·정확한 모델·기능 선언과 프로필 limits를 확인한 후 명시적으로 실행합니다. 현재 프로필의 `m`은 합성 식별자입니다. `OPENAI_MODEL` 등의 환경변수나 YAML을 바꾸세요.
 

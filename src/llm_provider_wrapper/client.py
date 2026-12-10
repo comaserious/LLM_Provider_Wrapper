@@ -1,13 +1,23 @@
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Literal
+
+from pydantic import BaseModel, ValidationError
 
 from .adapters.base import ProviderAdapter
 from .capabilities import validate_request
 from .config import RetryPolicy
 from .errors import LLMError, ProtocolError, ProviderServerError, RateLimitError, translate_error
-from .models import GenerateRequest, GenerateResponse
+from .models import (
+    GenerateRequest,
+    GenerateResponse,
+    OutputFormat,
+    ParsedResponse,
+    StructuredOutput,
+)
 from .stream import LLMStream, ResponseCompleted, UsageUpdated
+from .structured import validate_output
 from .usage import AttemptRecord, TokenUsage
 
 AttemptCallback = Callable[[AttemptRecord], Awaitable[None]]
@@ -67,11 +77,14 @@ class LLMClient:
                 record = record.model_copy(update={"recording_status": "failed"})
         records.append(record)
 
-    def _finalize(self, response, records):
+    def _finalize(self, response, records, request):
         diagnostics = response.diagnostics
         if any(r.recording_status == "failed" for r in records):
             diagnostics += ("usage_recording_failed",)
-        return response.model_copy(update={"attempts": tuple(records), "diagnostics": diagnostics})
+        finalized = response.model_copy(
+            update={"attempts": tuple(records), "diagnostics": diagnostics}
+        )
+        return validate_output(finalized, request)
 
     async def _backoff(self, error, attempt):
         delay = (
@@ -100,8 +113,47 @@ class LLMClient:
                     continue
                 raise error from None
             await self._record(records, call_id, request, "succeeded", response.usage)
-            return self._finalize(response, records)
+            return self._finalize(response, records, request)
         raise AssertionError("unreachable")
+
+    async def generate_parsed[T: BaseModel](
+        self,
+        request: GenerateRequest,
+        output_type: type[T],
+        *,
+        mode: Literal["json_schema", "json_object"] = "json_schema",
+    ) -> ParsedResponse[T]:
+        from .errors import InvalidRequestError
+
+        if request.output_format is not None:
+            raise InvalidRequestError(
+                "generate_parsed defines output_format; omit it in the request"
+            )
+        formatted = request.model_copy(
+            update={"output_format": OutputFormat.from_pydantic(output_type, mode=mode)}
+        )
+        response = await self.generate(formatted)
+        parsed = None
+        if response.structured_output and response.structured_output.status == "valid":
+            try:
+                # JSON-mode validation preserves Pydantic's JSON types (e.g. dates)
+                # while preventing coercion of ordinary scalar types.
+                import json
+
+                parsed = output_type.model_validate_json(
+                    json.dumps(response.structured_output.data), strict=True
+                )
+            except ValidationError as error:
+                safe = tuple(
+                    "/" + "/".join(str(x) for x in e["loc"]) + ": " + e["type"]
+                    for e in error.errors(
+                        include_input=False, include_context=False, include_url=False
+                    )[:10]
+                )
+                response = response.model_copy(
+                    update={"structured_output": StructuredOutput(status="invalid", errors=safe)}
+                )
+        return ParsedResponse[output_type](response=response, parsed=parsed)  # type: ignore[valid-type]
 
     def stream(self, request: GenerateRequest) -> LLMStream:
         request = self._validate(request, stream=True)
@@ -125,7 +177,9 @@ class LLMClient:
                                 await self._record(records, call_id, request, "succeeded", usage)
                                 completed = True
                                 yield event.model_copy(
-                                    update={"response": self._finalize(event.response, records)}
+                                    update={
+                                        "response": self._finalize(event.response, records, request)
+                                    }
                                 )
                             else:
                                 emitted = True

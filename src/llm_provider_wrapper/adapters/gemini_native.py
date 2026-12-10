@@ -19,6 +19,7 @@ from ..stream import (
     ToolCallDelta,
     UsageUpdated,
 )
+from ..structured import output_system
 from .base import VisibleBlocks, attach_state
 from .openai_chat import dump, finish_reason
 
@@ -33,8 +34,8 @@ class GeminiNativeAdapter:
         if "stop" in options:
             options["stop_sequences"] = options.pop("stop")
         options["automatic_function_calling"] = {"disable": True}
-        if request.system is not None:
-            options["system_instruction"] = request.system
+        if (system := output_system(request)) is not None:
+            options["system_instruction"] = system
         contents = []
         names: dict[str, Any] = {}
         for msg in request.messages:

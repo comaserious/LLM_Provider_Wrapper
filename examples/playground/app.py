@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -8,18 +7,17 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from llm_provider_wrapper import GenerateRequest, ProviderConfig, get_reasoning_capabilities
+from llm_provider_wrapper import GenerateRequest, ProviderConfig, get_model_profile
 from llm_provider_wrapper.models import StrictModel
 
 from .catalog import PROVIDERS, Catalog, base_url, provider_catalog
 from .trace import Redactor, execute
 
-Provider = Literal["openai", "anthropic", "gemini", "grok", "deepseek", "kimi", "local"]
 STATIC = Path(__file__).parent / "static"
 
 
 class RunInput(StrictModel):
-    provider: Provider
+    provider: str
     model: str = Field(min_length=1, max_length=512)
     transport: str | None = None
     request: GenerateRequest
@@ -27,6 +25,8 @@ class RunInput(StrictModel):
 
     @model_validator(mode="after")
     def resolve(self):
+        if self.provider not in PROVIDERS:
+            raise ValueError("등록되지 않은 Provider입니다.")
         choices = PROVIDERS[self.provider]["transports"]
         if self.transport is None:
             self.transport = choices[0]
@@ -65,15 +65,14 @@ def create_app(*, transport=None):
         return {"providers": Redactor().clean(provider_catalog())}
 
     @app.get("/api/models/{provider}")
-    async def get_models(provider: Provider, refresh: bool = False):
+    async def get_models(provider: str, refresh: bool = False):
+        if provider not in PROVIDERS:
+            raise HTTPException(404, "등록되지 않은 Provider입니다.")
         return Redactor().clean(await catalog.models(provider, refresh=refresh))
 
-    @app.get("/api/reasoning/{provider}")
-    async def reasoning_support(
-        provider: Provider,
-        model: str = Query(min_length=1, max_length=512),
-        transport: str | None = None,
-    ):
+    def resolve_profile(provider, model, transport):
+        if provider not in PROVIDERS:
+            raise HTTPException(404, "등록되지 않은 Provider입니다.")
         choices = PROVIDERS[provider]["transports"]
         selected = transport or choices[0]
         if selected not in choices:
@@ -84,7 +83,23 @@ def create_app(*, transport=None):
             )
         except ValueError:
             raise HTTPException(422, "서버의 Provider 설정을 확인하세요.") from None
-        return get_reasoning_capabilities(config).model_dump(mode="json")
+        return get_model_profile(config)
+
+    @app.get("/api/profile/{provider}")
+    async def model_profile(
+        provider: str,
+        model: str = Query(min_length=1, max_length=512),
+        transport: str | None = None,
+    ):
+        return resolve_profile(provider, model, transport).model_dump(mode="json")
+
+    @app.get("/api/reasoning/{provider}")
+    async def reasoning_support(
+        provider: str,
+        model: str = Query(min_length=1, max_length=512),
+        transport: str | None = None,
+    ):
+        return resolve_profile(provider, model, transport).reasoning.model_dump(mode="json")
 
     @app.post("/api/run")
     async def run(body: RunInput, request: Request):

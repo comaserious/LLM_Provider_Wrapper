@@ -31,6 +31,11 @@ def test_base_wheel_imports_without_optional_sdks(tmp_path):
         "annotated-types",
         "typing-extensions",
         "typing-inspection",
+        "attrs",
+        "jsonschema",
+        "jsonschema-specifications",
+        "referencing",
+        "rpds-py",
     ):
         distribution = importlib.metadata.distribution(package)
         for entry in distribution.files or []:
@@ -62,6 +67,9 @@ def test_base_wheel_imports_without_optional_sdks(tmp_path):
 import sys
 import llm_provider_wrapper as w
 assert not any(n in sys.modules for n in ('openai','anthropic','google.genai','fastapi'))
+assert w.get_model_profile(w.ProviderConfig(provider='openai',model='gpt-5.4-mini')).output_modes
+fmt = w.OutputFormat(json_schema={'type':'object','properties':{'ok':{'type':'boolean'}},'required':['ok'],'additionalProperties':False})
+assert fmt.name == 'response'
 from llm_provider_wrapper.errors import MissingDependencyError
 try:
     w.create_client(w.ProviderConfig(provider='local',model='m',base_url='http://localhost/v1'))

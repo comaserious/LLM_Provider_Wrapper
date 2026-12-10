@@ -5,17 +5,10 @@ from urllib.parse import urlsplit, urlunsplit
 from pydantic import ConfigDict, Field, SecretStr, model_validator
 
 from .models import StrictModel
+from .registry import Transport, list_providers
 
-Transport = Literal["openai_chat", "openai_responses", "anthropic_messages", "gemini_native"]
-DEFAULTS = {
-    "openai": ("openai_responses", "https://api.openai.com/v1"),
-    "anthropic": ("anthropic_messages", "https://api.anthropic.com"),
-    "gemini": ("gemini_native", "https://generativelanguage.googleapis.com"),
-    "grok": ("openai_responses", "https://api.x.ai/v1"),
-    "deepseek": ("openai_chat", "https://api.deepseek.com/v1"),
-    "kimi": ("openai_chat", "https://api.moonshot.ai/v1"),
-    "local": ("openai_chat", None),
-}
+# Compatibility view; the registry is the source of truth.
+DEFAULTS = {p.id: (p.default_transport, p.base_url) for p in list_providers()}
 
 
 def endpoint_id(base_url: str) -> str:

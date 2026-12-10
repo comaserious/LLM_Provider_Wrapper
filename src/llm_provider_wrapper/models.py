@@ -1,3 +1,4 @@
+import builtins
 import hashlib
 import json
 import math
@@ -143,6 +144,39 @@ class ReasoningConfig(StrictModel):
         return self
 
 
+class OutputFormat(StrictModel):
+    type: Literal["json_schema", "json_object"] = "json_schema"
+    name: str = Field(default="response", min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
+    json_schema: dict[str, JsonValue]
+
+    @model_validator(mode="after")
+    def validate_schema(self):
+        from .structured import validate_schema
+
+        validate_schema(self.json_schema, strict=self.type == "json_schema")
+        return self
+
+    @classmethod
+    def from_pydantic(
+        cls,
+        output_type: builtins.type[BaseModel],
+        *,
+        mode: Literal["json_schema", "json_object"] = "json_schema",
+    ):
+        from .structured import strict_schema
+
+        schema = output_type.model_json_schema(mode="validation")
+        if mode == "json_schema":
+            schema = strict_schema(schema)
+        return cls(type=mode, name=output_type.__name__, json_schema=schema)
+
+
+class StructuredOutput(StrictModel):
+    status: Literal["valid", "invalid", "refused", "incomplete", "tool_call"]
+    data: JsonValue = None
+    errors: tuple[str, ...] = ()
+
+
 class GenerateRequest(StrictModel):
     messages: list[Message] = Field(min_length=1)
     system: str | None = None
@@ -153,6 +187,7 @@ class GenerateRequest(StrictModel):
     top_p: float | None = Field(default=None, ge=0, le=1)
     stop: list[str] | None = None
     reasoning: ReasoningConfig | None = None
+    output_format: OutputFormat | None = None
     provider_options: dict[str, JsonValue] = Field(default_factory=dict)
     run_id: str | None = None
 
@@ -196,6 +231,7 @@ class GenerateResponse(StrictModel):
     usage: TokenUsage = Field(default_factory=TokenUsage)
     attempts: tuple[AttemptRecord, ...] = ()
     diagnostics: tuple[str, ...] = ()
+    structured_output: StructuredOutput | None = None
 
     @property
     def text(self) -> str:
@@ -208,3 +244,8 @@ class GenerateResponse(StrictModel):
     @property
     def continuation(self) -> ContinuationState | None:
         return self.message.provider_state
+
+
+class ParsedResponse[T: BaseModel](StrictModel):
+    response: GenerateResponse
+    parsed: T | None = None

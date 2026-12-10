@@ -161,7 +161,6 @@ async def execute(body, *, transport=None):
             base_url=base_url(body.provider),
             api_key=api_key(body.provider),
             timeout_seconds=60,
-            capabilities={"tools": "supported", "stream": "supported", "usage": "supported"},
         )
         async with httpx.AsyncClient(
             transport=transport,

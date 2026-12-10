@@ -17,6 +17,7 @@ from ..stream import (
     ToolCallDelta,
     UsageUpdated,
 )
+from ..structured import output_system
 from ..usage import TokenUsage
 from .base import VisibleBlocks, attach_state
 from .openai_chat import dump, finish_reason
@@ -69,8 +70,8 @@ class AnthropicMessagesAdapter:
             else:
                 messages.append({"role": role, "content": blocks})
         result = {"model": self.config.model, "messages": messages, **options}
-        if request.system is not None:
-            result["system"] = request.system
+        if (system := output_system(request)) is not None:
+            result["system"] = system
         if request.tools:
             result["tools"] = [
                 {

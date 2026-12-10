@@ -6,6 +6,8 @@ from ..config import ProviderConfig
 from ..errors import InvalidRequestError, UnsupportedFeatureError
 from ..models import GenerateRequest
 from ..reasoning import map_reasoning
+from ..registry import get_model_profile, get_provider_definition, get_transport_definition
+from ..structured import map_output_format
 from ..usage import TokenUsage
 
 RESERVED = {
@@ -62,26 +64,20 @@ class ProviderProfile:
             "parallel_tools": "unknown",
             "usage": "unknown",
         }
-        if config.provider == "local":
-            features["stream"] = "unknown"
+        provider = get_provider_definition(config.provider)
+        if provider:
+            features.update(provider.feature_overrides)
+        features.update(get_model_profile(config).features)
         features.update(config.capabilities)
-        options = {"max_output_tokens", "temperature", "top_p", "stop"}
-        if self.kind == "responses":
-            options.remove("stop")
+        options = set(get_transport_definition(config.transport).options)
         return Capabilities.model_validate({"features": features, "options": options})
 
     def validate_options(self, request: GenerateRequest, config: ProviderConfig) -> None:
         allowed = set(config.allowed_provider_options)
-        if config.provider == "openai" and self.kind == "chat":
-            allowed.add("reasoning_effort")
-        if config.provider in {"deepseek", "kimi"}:
-            allowed |= {"thinking", "reasoning_effort"}
-        if self.kind == "anthropic":
-            allowed |= {"thinking", "output_config"}
-        if self.kind == "gemini":
-            allowed |= {"thinking_config"}
-        if self.kind == "responses":
-            allowed |= {"reasoning"}
+        allowed.update(get_transport_definition(config.transport).native_options)
+        provider = get_provider_definition(config.provider)
+        if provider and config.transport is not None:
+            allowed.update(provider.native_options.get(config.transport, ()))
         if RESERVED & request.provider_options.keys():
             raise InvalidRequestError("Provider options conflict with common or transport fields")
         if request.provider_options.keys() - allowed:
@@ -91,14 +87,14 @@ class ProviderProfile:
         self.native_options(request, config)
 
     def native_options(self, request: GenerateRequest, config: ProviderConfig) -> dict[str, Any]:
-        mapped = map_reasoning(request, config)
         result = dict(request.provider_options)
-        for key, value in mapped.items():
-            previous = result.get(key)
-            if key == "output_config" and isinstance(previous, dict):
-                result[key] = {**previous, **value}
-            else:
-                result[key] = value
+        for mapped in (map_reasoning(request, config), map_output_format(request, config)):
+            for key, value in mapped.items():
+                previous = result.get(key)
+                if key == "output_config" and isinstance(previous, dict):
+                    result[key] = {**previous, **value}
+                else:
+                    result[key] = value
         return result
 
     def map_options(self, request: GenerateRequest, config: ProviderConfig) -> dict[str, Any]:

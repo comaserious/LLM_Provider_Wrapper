@@ -7,25 +7,20 @@ from .config import ProviderConfig
 from .errors import InvalidRequestError, MissingDependencyError, UnsupportedFeatureError
 from .profiles.base import ProviderProfile
 from .profiles.local import SERVER_PROFILES
+from .registry import get_provider_definition, list_providers
 
-KEY_ENV = {
-    "openai": "OPENAI_API_KEY",
-    "anthropic": "ANTHROPIC_API_KEY",
-    "gemini": "GEMINI_API_KEY",
-    "grok": "XAI_API_KEY",
-    "deepseek": "DEEPSEEK_API_KEY",
-    "kimi": "MOONSHOT_API_KEY",
-}
+KEY_ENV = {p.id: p.key_envs[0] for p in list_providers() if p.key_envs and p.id != "local"}
 
 
 def build_adapter(config: ProviderConfig, *, http_client: Any = None) -> ProviderAdapter:
+    provider = get_provider_definition(config.provider)
     key = (
         config.api_key.get_secret_value()
         if config.api_key
-        else os.getenv(KEY_ENV.get(config.provider, ""))
+        else next((os.environ[name] for name in provider.key_envs if os.getenv(name)), None)
+        if provider
+        else None
     )
-    if not key and config.provider == "gemini":
-        key = os.getenv("GOOGLE_API_KEY")
     if config.provider == "local":
         if config.server_profile not in SERVER_PROFILES:
             raise InvalidRequestError("Unknown server profile")
@@ -54,14 +49,14 @@ def build_adapter(config: ProviderConfig, *, http_client: Any = None) -> Provide
                 "deepseek": DeepSeekProfile,
                 "kimi": KimiProfile,
                 "openai": OpenAIProfile,
-            }.get(config.provider, ProviderProfile)("chat")
+            }.get(provider.validation_profile if provider else "generic", ProviderProfile)("chat")
             return OpenAIChatAdapter(config, profile, sdk)
         from .adapters.openai_responses import OpenAIResponsesAdapter
         from .profiles.openai import OpenAIProfile
 
         profile = (
             OpenAIProfile("responses")
-            if config.provider == "openai"
+            if provider and provider.validation_profile == "openai"
             else ProviderProfile("responses")
         )
         return OpenAIResponsesAdapter(config, profile, sdk)

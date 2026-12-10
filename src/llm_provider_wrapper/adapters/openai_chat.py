@@ -19,6 +19,7 @@ from ..stream import (
     ToolCallDelta,
     UsageUpdated,
 )
+from ..structured import output_system
 from ..usage import TokenUsage
 from .base import VisibleBlocks, attach_state
 
@@ -64,8 +65,8 @@ class OpenAIChatAdapter:
             field = "max_completion_tokens" if self.config.provider == "openai" else "max_tokens"
             options[field] = options.pop("max_output_tokens")
         messages: list[dict[str, Any]] = []
-        if request.system is not None:
-            messages.append({"role": "system", "content": request.system})
+        if (system := output_system(request)) is not None:
+            messages.append({"role": "system", "content": system})
         for m in request.messages:
             if m.provider_state:
                 state_message = m.provider_state.payload.get("message")
@@ -154,7 +155,7 @@ class OpenAIChatAdapter:
         replay = {
             k: v
             for k, v in native.items()
-            if k in {"role", "content", "tool_calls", "reasoning_content"}
+            if k in {"role", "content", "tool_calls", "reasoning_content", "refusal"}
         }
         attach_state(msg, self.config, {"message": replay})
         reason = choice.get("finish_reason")
@@ -181,7 +182,7 @@ class OpenAIChatAdapter:
                 **self.build_request(request, stream=True)
             )
             visible = VisibleBlocks()
-            text, reasoning = "", ""
+            text, reasoning, refusal = "", "", ""
             calls: dict[int, dict[str, Any]] = {}
             usage = TokenUsage()
             reason = None
@@ -204,6 +205,7 @@ class OpenAIChatAdapter:
                                 block_index=visible.index(("text", 0)), text=delta["content"]
                             )
                         reasoning += delta.get("reasoning_content") or ""
+                        refusal += delta.get("refusal") or ""
                         for part in delta.get("tool_calls") or []:
                             idx = part["index"]
                             call = calls.setdefault(
@@ -234,6 +236,8 @@ class OpenAIChatAdapter:
                     message["tool_calls"] = [calls[i] for i in sorted(calls)]
                 if reasoning:
                     message["reasoning_content"] = reasoning
+                if refusal:
+                    message["refusal"] = refusal
                 response = self.normalize(
                     {
                         "id": response_id,

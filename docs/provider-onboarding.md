@@ -14,3 +14,7 @@
 텍스트와 도구는 첫 버전의 콘텐츠 타입이다. 이미지·오디오·파일 확장 시 입력과 출력 기능을 따로 선언하고 각각의 요청·응답·사용량 시나리오를 추가한다. 지원하지 않는 입력을 조용히 삭제하지 않는다.
 
 결과 판정에서 unknown은 not_run(검증 보류)이며 unsupported와 구분한다. 보고되지 않은 기본 사용량을 usage 시나리오 통과로 처리하지 않는다. requested_model과 observed_models를 구분해 alias가 가리킨 실제 모델을 기록한다.
+
+## 통합 레지스트리 사용
+
+모델 메타데이터 원본은 `src/llm_provider_wrapper/registry.json`입니다. 새 모델의 기능·reasoning·출력 형식·옵션 제한은 [통합 모델 프로필](model-registry.md)에 따라 등록합니다. 외부 프로젝트에서는 검증한 로컬 모델을 `register_model_profile`로 추가할 수 있습니다. 기존 공급사 변환을 재사용해도 새로운 alias/서버 조합의 검증은 따로 필요합니다.

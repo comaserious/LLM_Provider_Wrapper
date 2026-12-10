@@ -7,7 +7,10 @@ from .models import (
     GenerateRequest,
     GenerateResponse,
     Message,
+    OutputFormat,
+    ParsedResponse,
     ReasoningConfig,
+    StructuredOutput,
     TextBlock,
     ToolCallBlock,
     ToolChoice,
@@ -15,6 +18,13 @@ from .models import (
     ToolResultBlock,
 )
 from .reasoning import ReasoningCapabilities, get_reasoning_capabilities
+from .registry import (
+    ModelProfile,
+    get_model_profile,
+    list_model_profiles,
+    list_providers,
+    register_model_profile,
+)
 from .stream import LLMStream, StreamEvent
 from .usage import AttemptRecord, TokenUsage, UsageAccumulator, UsageSummary
 
@@ -29,6 +39,14 @@ __all__ = [
     "ContinuationState",
     "GenerateRequest",
     "GenerateResponse",
+    "OutputFormat",
+    "StructuredOutput",
+    "ParsedResponse",
+    "ModelProfile",
+    "get_model_profile",
+    "list_model_profiles",
+    "list_providers",
+    "register_model_profile",
     "ReasoningConfig",
     "ReasoningCapabilities",
     "get_reasoning_capabilities",

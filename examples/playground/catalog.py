@@ -4,32 +4,21 @@ import time
 import httpx
 
 from llm_provider_wrapper.config import DEFAULTS, ProviderConfig
-from llm_provider_wrapper.factory import KEY_ENV
+from llm_provider_wrapper.registry import get_provider_definition, list_providers
 
 PROVIDERS = {
-    "openai": {
-        "name": "OpenAI",
-        "model": "gpt-5.4-mini",
-        "transports": ["openai_responses", "openai_chat"],
-    },
-    "anthropic": {
-        "name": "Anthropic",
-        "model": "claude-haiku-5-5",
-        "transports": ["anthropic_messages"],
-    },
-    "gemini": {"name": "Gemini", "model": "gemini-3.1-flash-lite", "transports": ["gemini_native"]},
-    "grok": {"name": "Grok", "model": "grok-4.7", "transports": ["openai_responses"]},
-    "deepseek": {"name": "DeepSeek", "model": "deepseek-flash", "transports": ["openai_chat"]},
-    "kimi": {"name": "Kimi", "model": "kimi-k3.1-pro", "transports": ["openai_chat"]},
-    "local": {"name": "Local / Ollama", "model": "", "transports": ["openai_chat"]},
+    p.id: {"name": p.name, "model": p.default_model, "transports": list(p.transports)}
+    for p in list_providers()
 }
 
 
 def api_key(provider):
-    key = os.getenv(KEY_ENV.get(provider, "LOCAL_API_KEY"))
-    if not key and provider == "gemini":
-        key = os.getenv("GOOGLE_API_KEY")
-    return key
+    definition = get_provider_definition(provider)
+    return (
+        next((os.environ[key] for key in definition.key_envs if os.getenv(key)), None)
+        if definition
+        else None
+    )
 
 
 def base_url(provider):

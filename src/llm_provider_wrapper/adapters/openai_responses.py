@@ -16,6 +16,7 @@ from ..stream import (
     ToolCallDelta,
     UsageUpdated,
 )
+from ..structured import output_system
 from .base import VisibleBlocks, attach_state
 from .openai_chat import dump, finish_reason
 
@@ -58,8 +59,8 @@ class OpenAIResponsesAdapter:
         result = {"model": self.config.model, "input": items, "store": False, **options}
         if self.config.provider == "openai":
             result["include"] = ["reasoning.encrypted_content"]
-        if request.system is not None:
-            result["instructions"] = request.system
+        if (system := output_system(request)) is not None:
+            result["instructions"] = system
         if request.tools:
             result["tools"] = [
                 {"type": "function", **t.model_dump(exclude_none=True)} for t in request.tools

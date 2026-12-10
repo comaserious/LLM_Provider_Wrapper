@@ -305,3 +305,51 @@ async def test_playground_transmits_common_reasoning_and_preserves_it_in_stage_o
         if transport == "openai_responses"
         else seen[0]["reasoning_effort"]
     ) == "low"
+
+
+async def test_profile_endpoint_and_registry_catalog_share_features_and_output_modes():
+    app = create_app()
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        profile = await c.get(
+            "/api/profile/openai", params={"model": "gpt-5.4-mini", "transport": "openai_chat"}
+        )
+        old = await c.get(
+            "/api/reasoning/openai", params={"model": "gpt-5.4-mini", "transport": "openai_chat"}
+        )
+        unknown = await c.get("/api/profile/local", params={"model": "unverified-local"})
+    assert profile.status_code == 200
+    data = profile.json()
+    assert data["output_modes"] == ["json_schema", "json_object"]
+    assert data["reasoning"] == old.json()
+    assert data["features"]["tools"] == "supported"
+    assert unknown.json()["output_modes"] == [] and unknown.json()["validation"] == "unknown"
+
+
+async def test_playground_json_validation_is_visible_in_common_response(monkeypatch):
+    from tests.replay.test_structured import SCHEMA, native_response
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    raw = native_response("openai", "openai_responses", '{"count":"3"}')
+    app = create_app(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=raw)))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        response = await c.post(
+            "/api/run",
+            json={
+                "provider": "openai",
+                "model": "gpt-5.4-mini",
+                "request": {
+                    **common(),
+                    "output_format": {"type": "json_schema", "json_schema": SCHEMA},
+                },
+            },
+        )
+    data = response.json()
+    assert data["status"] == "completed"
+    assert data["common_response"]["structured_output"]["status"] == "invalid"
+    assert data["common_response"]["structured_output"]["data"] is None
+    assert data["common_response"]["usage"]["total_tokens"] == 28
+    assert data["exchanges"][0]["request"]["body"]["text"]["format"]["type"] == "json_schema"

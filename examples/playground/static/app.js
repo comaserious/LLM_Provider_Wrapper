@@ -1,13 +1,15 @@
 const $ = id => document.getElementById(id);
 const labels = {openai_responses:'Responses API',openai_chat:'Chat Completions',anthropic_messages:'Messages API',gemini_native:'Generate Content'};
 let providers=[], running=false, result=null, modelLoad=0, toastTimer;
-let reasoningSupport=null, reasoningLoad=0, reasoningTimer;
+let reasoningSupport=null, modelProfile=null, reasoningLoad=0, reasoningTimer;
 const panes={};
 const pretty=value=>JSON.stringify(value,null,2);
+const answerSchema={type:'object',properties:{answer:{type:'string'}},required:['answer'],additionalProperties:false};
 const presets={
   text:()=>({system:'간결하고 명확하게 답변하세요.',messages:[{role:'user',content:[{type:'text',text:'공통 LLM 인터페이스의 장점을 세 문장으로 설명해줘.'}]}],max_output_tokens:Number($('limit').value)||1024}),
   tools:()=>({messages:[{role:'user',content:[{type:'text',text:'weather 도구를 사용해서 서울의 날씨를 확인해줘.'}]}],tools:[{name:'weather',description:'도시의 현재 날씨를 조회합니다.',parameters:{type:'object',properties:{city:{type:'string',description:'도시 이름'}},required:['city']}}],tool_choice:{mode:'required'},max_output_tokens:Number($('limit').value)||1024}),
-  conversation:()=>({messages:[{role:'user',content:[{type:'text',text:'나는 Python으로 에이전트를 만들고 있어.'}]},{role:'assistant',content:[{type:'text',text:'어떤 부분을 도와드릴까요?'}]},{role:'user',content:[{type:'text',text:'내가 사용 중인 언어를 기억하고, 모델 교체를 쉽게 만드는 방법을 설명해줘.'}]}],max_output_tokens:Number($('limit').value)||1024})
+  conversation:()=>({messages:[{role:'user',content:[{type:'text',text:'나는 Python으로 에이전트를 만들고 있어.'}]},{role:'assistant',content:[{type:'text',text:'어떤 부분을 도와드릴까요?'}]},{role:'user',content:[{type:'text',text:'내가 사용 중인 언어를 기억하고, 모델 교체를 쉽게 만드는 방법을 설명해줘.'}]}],max_output_tokens:Number($('limit').value)||1024}),
+  structured:()=>({messages:[{role:'user',content:[{type:'text',text:'서울은 대한민국의 수도입니다. 도시와 국가를 추출해주세요.'}]}],output_format:{type:'json_schema',name:'location',json_schema:{type:'object',properties:{city:{type:'string'},country:{type:'string'}},required:['city','country'],additionalProperties:false}},max_output_tokens:Number($('limit').value)||1024})
 };
 
 function highlight(element,value){
@@ -32,7 +34,7 @@ function pane(id,value){
 
 function jsonState(){
   let valid=true;
-  try{const value=JSON.parse($('request-editor').value);if(!value||Array.isArray(value)||typeof value!=='object')valid=false;else {$('limit').value=value.max_output_tokens??1024;syncReasoning(value);}}catch{valid=false;}
+  try{const value=JSON.parse($('request-editor').value);if(!value||Array.isArray(value)||typeof value!=='object')valid=false;else {$('limit').value=value.max_output_tokens??1024;syncReasoning(value);syncOutput(value);}}catch{valid=false;}
   $('json-state').classList.toggle('invalid',!valid);
   $('json-state').replaceChildren();
   const dot=document.createElement('i');dot.className='dot '+(valid?'good':'bad');
@@ -95,19 +97,40 @@ function editReasoning(){
 
 async function loadReasoning(){
   const version=++reasoningLoad, model=$('model').value.trim();
-  reasoningSupport=null;jsonState();if(!model)return;
+  reasoningSupport=null;modelProfile=null;jsonState();if(!model)return;
   const params=new URLSearchParams({model,transport:$('transport').value});
   try{
-    const response=await fetch('/api/reasoning/'+encodeURIComponent($('provider').value)+'?'+params);
+    const response=await fetch('/api/profile/'+encodeURIComponent($('provider').value)+'?'+params);
     const data=await response.json();if(version!==reasoningLoad)return;
-    reasoningSupport=response.ok?data:{status:'unknown'};
-  }catch{if(version!==reasoningLoad)return;reasoningSupport={status:'unknown'};}
+    modelProfile=response.ok?data:{validation:'unknown',id:'unknown',output_modes:[]};
+    reasoningSupport=response.ok?data.reasoning:{status:'unknown'};
+  }catch{if(version!==reasoningLoad)return;reasoningSupport={status:'unknown'};modelProfile={validation:'unknown',id:'unknown',output_modes:[]};}
   jsonState();
 }
 
 function queueReasoning(){
-  clearTimeout(reasoningTimer);++reasoningLoad;reasoningSupport=null;jsonState();
+  clearTimeout(reasoningTimer);++reasoningLoad;reasoningSupport=null;modelProfile=null;jsonState();
   reasoningTimer=setTimeout(loadReasoning,250);
+}
+
+function syncOutput(value){
+  const mode=value.output_format?.type||'text', modes=modelProfile?.output_modes||[];
+  $('output-mode').value=mode;$('output-mode').disabled=running;
+  for(const option of $('output-mode').options)option.disabled=option.value!=='text'&&!modes.includes(option.value);
+  $('output-hint').textContent=!modelProfile?'모델 프로필을 확인하는 중입니다.':mode!=='text'&&!modes.includes(mode)?'현재 모델은 이 출력 형식의 지원이 미확인입니다. 형식을 바꾸거나 모델 프로필을 등록하세요.':mode==='json_object'?'JSON 모드: 스키마와 JSON 지시가 실제 요청에 추가되고 결과를 로컬에서 검증합니다.':mode==='json_schema'?'JSON Schema: 서버 출력 제약과 로컬 검증을 함께 적용합니다. 스키마는 공통 요청에서 편집하세요.':modes.length?'이 모델은 '+modes.join(', ')+' 출력을 지원합니다.':'이 모델의 구조화된 출력은 아직 확인되지 않았습니다.';
+  const label={documented:'문서 기반',replay:'재생 검증',live:'실측 검증',custom:'사용자 등록',unknown:'미확인'};
+  $('profile-badge').textContent=modelProfile?`${label[modelProfile.validation]} · ${modelProfile.id}`:'';
+  $('profile-badge').title=modelProfile?.evidence?.join('\n')||'';
+}
+
+function editOutput(){
+  if(running)return;
+  try{
+    const value=JSON.parse($('request-editor').value), mode=$('output-mode').value;
+    if(mode==='text')delete value.output_format;
+    else value.output_format={...(value.output_format||{name:'response',json_schema:answerSchema}),type:mode};
+    $('request-editor').value=pretty(value);jsonState();
+  }catch{error('공통 요청 JSON 문법을 먼저 확인하세요.');}
 }
 
 async function loadModels(refresh=false){
@@ -147,6 +170,7 @@ function resetResult(){
   for(const id of ['duration','input-tokens','output-tokens','reasoning-tokens','total-tokens'])$(id).textContent='—';
   $('request-path').textContent='SDK가 전송한 HTTP 요청';$('response-kind').textContent='Provider 원본 응답';
   $('answer-box').hidden=true;$('export').disabled=true;$('finish-reason').textContent='—';
+  $('structured-status').hidden=true;$('answer-box').classList.remove('structured');
   $('common-kind').textContent='GenerateResponse';$('common-events-toggle').hidden=true;
   $('common-events-toggle').setAttribute('aria-pressed','false');
   $('common-events-toggle').textContent='공통 이벤트 보기';
@@ -179,6 +203,17 @@ function render(data){
   for(const [id,key] of [['input-tokens','input_tokens'],['output-tokens','output_tokens'],['reasoning-tokens','reasoning_tokens'],['total-tokens','total_tokens']])$(id).textContent=normalized?.usage[key]==null?'미제공':normalized.usage[key].toLocaleString();
   $('finish-reason').textContent=normalized?.finish_reason||'—';
   if(normalized){$('answer-box').hidden=false;$('answer').textContent=normalized.text||`도구 호출 ${normalized.tool_calls.length}개가 반환되었습니다. 공통 응답의 tool_calls를 확인하세요.`;}
+  $('answer-label').textContent='정규화된 텍스트';
+  const structured=normalized?.structured_output;
+  if(structured){
+    const names={valid:'스키마 검증 통과',invalid:'스키마 검증 실패',refused:'모델 응답 거절',incomplete:'출력 미완료',tool_call:'도구 호출 반환'};
+    const valid=structured.status==='valid';
+    $('answer-box').classList.add('structured');$('answer-label').textContent='구조화된 출력';
+    $('structured-status').hidden=false;$('structured-status').textContent=names[structured.status];$('structured-status').classList.toggle('invalid',!valid&&structured.status!=='tool_call');
+    $('answer').textContent=valid?pretty(structured.data):names[structured.status]+(structured.errors.length?'\n'+structured.errors.join('\n'):'');
+    state('common-state',names[structured.status],valid?'success':'error');
+    if(!valid&&structured.status!=='tool_call'){$('execution-dot').className='dot bad';$('execution-status').textContent=names[structured.status];}
+  }
   if(!success)error(data.error?.message||'실행 오류가 발생했습니다.');
   $('export').disabled=false;
 }
@@ -205,6 +240,7 @@ async function run(){
 $('provider').addEventListener('change',selectProvider);
 $('model').addEventListener('input',queueReasoning);$('request-editor').addEventListener('input',jsonState);
 $('transport').addEventListener('change',()=>{clearTimeout(reasoningTimer);loadReasoning();});
+$('output-mode').addEventListener('change',editOutput);
 for(const id of ['reasoning-mode','reasoning-effort','reasoning-budget'])$(id).addEventListener('change',editReasoning);
 $('reasoning-budget').addEventListener('input',editReasoning);
 $('limit').addEventListener('change',updateLimit);$('refresh-models').addEventListener('click',()=>loadModels(true));
