@@ -1,0 +1,128 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ]
+  },
+  "native_responses": [
+    {
+      "events": [
+        {
+          "data": {
+            "id": "c1",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "m",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "tool_calls": [
+                    {
+                      "index": 0,
+                      "id": "a",
+                      "type": "function",
+                      "function": {
+                        "name": "weather",
+                        "arguments": "{\"city\":"
+                      }
+                    },
+                    {
+                      "index": 1,
+                      "id": "b",
+                      "type": "function",
+                      "function": {
+                        "name": "count",
+                        "arguments": "{\"n\":"
+                      }
+                    }
+                  ]
+                },
+                "finish_reason": null
+              }
+            ]
+          }
+        },
+        {
+          "data": {
+            "id": "c1",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "m",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "tool_calls": [
+                    {
+                      "index": 1,
+                      "function": {
+                        "arguments": "2}"
+                      }
+                    },
+                    {
+                      "index": 0,
+                      "function": {
+                        "arguments": "\"Seoul\"}"
+                      }
+                    }
+                  ]
+                },
+                "finish_reason": null
+              }
+            ]
+          }
+        },
+        {
+          "data": {
+            "id": "c1",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "m",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {},
+                "finish_reason": "tool_calls"
+              }
+            ]
+          }
+        },
+        {
+          "data": {
+            "id": "c1",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "m",
+            "choices": [],
+            "usage": {
+              "prompt_tokens": 20,
+              "completion_tokens": 8,
+              "total_tokens": 28,
+              "completion_tokens_details": {
+                "reasoning_tokens": 3
+              }
+            }
+          }
+        },
+        {
+          "data": "[DONE]"
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "origin": "synthetic",
+    "versions": {
+      "openai": "2.54.0"
+    }
+  }
+}

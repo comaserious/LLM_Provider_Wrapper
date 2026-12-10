@@ -38,9 +38,8 @@ def load_case(profile_id: str, scenario: str) -> ReplayCase:
 
 
 async def run_replay(profile_id: str, scenario: str, *, stream=False) -> ReplayResult:
-    from llm_provider_wrapper.factory import build_adapter
-
     from llm_provider_wrapper.client import LLMClient
+    from llm_provider_wrapper.factory import build_adapter
 
     profile = load_profile(Path(f"tests/profiles/{profile_id}.yaml"))
     case = load_case(profile_id, scenario)

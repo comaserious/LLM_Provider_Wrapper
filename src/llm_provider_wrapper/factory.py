@@ -1,0 +1,50 @@
+import os
+
+from .client import LLMClient
+from .errors import InvalidRequestError, MissingDependencyError, UnsupportedFeatureError
+from .profiles.base import ProviderProfile
+from .profiles.local import SERVER_PROFILES
+
+KEY_ENV = {
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "grok": "XAI_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "kimi": "MOONSHOT_API_KEY",
+}
+
+
+def build_adapter(config, *, http_client=None):
+    key = (
+        config.api_key.get_secret_value()
+        if config.api_key
+        else os.getenv(KEY_ENV.get(config.provider, ""))
+    )
+    if config.provider == "local":
+        if config.server_profile not in SERVER_PROFILES:
+            raise InvalidRequestError("Unknown server profile")
+        key = key or "local"
+    if not key:
+        raise InvalidRequestError("API key required for selected provider")
+    if config.transport in {"openai_chat", "openai_responses"}:
+        try:
+            from openai import AsyncOpenAI
+        except ImportError:
+            raise MissingDependencyError("Install llm-provider-wrapper[openai]") from None
+        sdk = AsyncOpenAI(
+            api_key=key,
+            base_url=config.base_url,
+            max_retries=0,
+            timeout=config.timeout_seconds,
+            **({"http_client": http_client} if http_client else {}),
+        )
+        if config.transport == "openai_chat":
+            from .adapters.openai_chat import OpenAIChatAdapter
+
+            return OpenAIChatAdapter(config, ProviderProfile("chat"), sdk)
+    raise UnsupportedFeatureError("Transport is not implemented")
+
+
+def create_client(config, *, on_attempt=None) -> LLMClient:
+    return LLMClient(build_adapter(config), on_attempt=on_attempt)

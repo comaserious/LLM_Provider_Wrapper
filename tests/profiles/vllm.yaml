@@ -1,0 +1,22 @@
+{
+  "id": "vllm",
+  "provider": "local",
+  "model": "m",
+  "transport": "openai_chat",
+  "server_profile": "vllm",
+  "base_url": "http://localhost:11434/v1",
+  "capabilities": {
+    "text": "supported",
+    "tools": "supported",
+    "stream": "supported",
+    "usage": "supported"
+  },
+  "scenarios": [
+    "text"
+  ],
+  "limits": {
+    "max_attempts": 6,
+    "max_output_tokens": 128,
+    "timeout_seconds": 10
+  }
+}

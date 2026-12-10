@@ -1,0 +1,49 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ]
+  },
+  "native_responses": [
+    {
+      "body": {
+        "id": "c1",
+        "object": "chat.completion",
+        "created": 1,
+        "model": "m",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "hello"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 20,
+          "completion_tokens": 8,
+          "total_tokens": 28,
+          "completion_tokens_details": {
+            "reasoning_tokens": 3
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "origin": "synthetic",
+    "versions": {
+      "openai": "2.54.0"
+    }
+  }
+}
