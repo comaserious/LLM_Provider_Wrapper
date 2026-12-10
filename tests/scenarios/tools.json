@@ -5,9 +5,29 @@
       "content": [
         {
           "type": "text",
-          "text": "hello"
+          "text": "Use weather to get the weather for Seoul."
         }
       ]
     }
-  ]
+  ],
+  "tools": [
+    {
+      "name": "weather",
+      "description": "Returns weather for a city",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "city"
+        ]
+      }
+    }
+  ],
+  "tool_choice": {
+    "mode": "required"
+  }
 }

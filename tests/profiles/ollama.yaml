@@ -18,5 +18,7 @@
     "max_attempts": 6,
     "max_output_tokens": 128,
     "timeout_seconds": 10
-  }
+  },
+  "model_env": "LOCAL_MODEL",
+  "base_url_env": "LOCAL_BASE_URL"
 }
