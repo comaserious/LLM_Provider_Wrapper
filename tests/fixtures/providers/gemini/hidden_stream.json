@@ -1,0 +1,58 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ]
+  },
+  "native_responses": [
+    {
+      "events": [
+        {
+          "data": {
+            "candidates": [
+              {
+                "content": {
+                  "role": "model",
+                  "parts": [
+                    {
+                      "text": "private",
+                      "thought": true
+                    },
+                    {
+                      "text": "hello"
+                    }
+                  ]
+                },
+                "finishReason": "STOP",
+                "index": 0
+              }
+            ],
+            "usageMetadata": {
+              "promptTokenCount": 20,
+              "candidatesTokenCount": 5,
+              "thoughtsTokenCount": 3,
+              "totalTokenCount": 28,
+              "cachedContentTokenCount": 4
+            },
+            "modelVersion": "m",
+            "responseId": "g1"
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "origin": "synthetic",
+    "versions": {
+      "google-genai": "1.75.0"
+    }
+  }
+}

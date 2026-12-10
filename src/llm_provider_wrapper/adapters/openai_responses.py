@@ -1,4 +1,4 @@
-from ..errors import ProtocolError, ProviderServerError
+from ..errors import InvalidRequestError, ProtocolError, ProviderServerError
 from ..models import (
     ContentBlock,
     GenerateResponse,
@@ -6,6 +6,7 @@ from ..models import (
     TextBlock,
     ToolCallBlock,
     ToolResultBlock,
+    tool_result_content,
 )
 from ..stream import (
     LLMStream,
@@ -15,7 +16,7 @@ from ..stream import (
     ToolCallDelta,
     UsageUpdated,
 )
-from .base import attach_state
+from .base import VisibleBlocks, attach_state
 from .openai_chat import dump, finish_reason
 
 
@@ -51,7 +52,7 @@ class OpenAIResponsesAdapter:
                         {
                             "type": "function_call_output",
                             "call_id": block.tool_call_id,
-                            "output": block.content,
+                            "output": tool_result_content(block),
                         }
                     )
         result = {"model": self.config.model, "input": items, "store": False, **options}
@@ -77,7 +78,19 @@ class OpenAIResponsesAdapter:
         blocks: list[ContentBlock] = []
         blocked = False
         if raw.get("status") == "failed":
-            raise ProviderServerError("Provider response failed")
+            error = raw.get("error") or {}
+            code = error.get("code")
+            cls = (
+                InvalidRequestError
+                if code in {"invalid_prompt", "invalid_request_error", "content_policy_violation"}
+                else ProviderServerError
+            )
+            raise cls(
+                "Provider response failed",
+                code=code,
+                request_id=raw.get("id"),
+                usage=self.profile.normalize_usage(raw.get("usage") or {}),
+            )
         for item in raw.get("output") or []:
             kind = item.get("type")
             if kind == "message":
@@ -122,6 +135,7 @@ class OpenAIResponsesAdapter:
     def stream(self, request):
         async def events():
             native = await self.sdk.responses.create(**self.build_request(request, stream=True))
+            visible = VisibleBlocks()
             completed = False
             try:
                 yield ResponseStarted()
@@ -130,8 +144,9 @@ class OpenAIResponsesAdapter:
                     kind = raw["type"]
                     if kind == "response.output_text.delta":
                         yield TextDelta(
-                            block_index=raw.get("output_index", 0) * 1000
-                            + raw.get("content_index", 0),
+                            block_index=visible.index(
+                                (raw.get("output_index", 0), raw.get("content_index", 0))
+                            ),
                             text=raw["delta"],
                         )
                     elif (
@@ -140,13 +155,14 @@ class OpenAIResponsesAdapter:
                     ):
                         item = raw["item"]
                         yield ToolCallDelta(
-                            block_index=raw["output_index"] * 1000,
+                            block_index=visible.index((raw["output_index"], -1)),
                             id=item["call_id"],
                             name=item["name"],
                         )
                     elif kind == "response.function_call_arguments.delta":
                         yield ToolCallDelta(
-                            block_index=raw["output_index"] * 1000, arguments_delta=raw["delta"]
+                            block_index=visible.index((raw["output_index"], -1)),
+                            arguments_delta=raw["delta"],
                         )
                     elif kind in {"response.completed", "response.incomplete", "response.failed"}:
                         response_raw = raw["response"]
@@ -155,6 +171,17 @@ class OpenAIResponsesAdapter:
                                 usage=self.profile.normalize_usage(response_raw["usage"])
                             )
                         response = self.normalize(response_raw)
+                        keys = []
+                        for output_index, item in enumerate(response_raw.get("output") or []):
+                            if item.get("type") == "function_call":
+                                keys.append((output_index, -1))
+                            elif item.get("type") == "message":
+                                keys.extend(
+                                    (output_index, i)
+                                    for i, part in enumerate(item.get("content") or [])
+                                    if part.get("type") == "output_text"
+                                )
+                        visible.finish(response.message, keys, self.config)
                         completed = True
                         yield ResponseCompleted(response=response)
                     elif kind == "error":

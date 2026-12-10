@@ -1,8 +1,8 @@
 import hashlib
-from typing import Literal, cast
+from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import ConfigDict, Field, SecretStr, model_validator
 
 from .models import StrictModel
 
@@ -25,12 +25,14 @@ def endpoint_id(base_url: str) -> str:
 
 
 class RetryPolicy(StrictModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
     max_attempts: int = Field(default=1, ge=1, le=10)
     backoff_seconds: float = Field(default=0.2, ge=0)
     max_delay_seconds: float = Field(default=30, ge=0)
 
 
 class ProviderConfig(StrictModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
     provider: str
     model: str = Field(min_length=1)
     transport: Transport | None = None
@@ -46,18 +48,26 @@ class ProviderConfig(StrictModel):
     )
     allowed_provider_options: set[str] = Field(default_factory=set)
 
-    @model_validator(mode="after")
-    def resolve(self):
-        defaults = DEFAULTS.get(self.provider)
-        if self.transport is None:
+    @model_validator(mode="before")
+    @classmethod
+    def resolve(cls, value):
+        if not isinstance(value, dict):
+            return value
+        value = dict(value)
+        provider = value.get("provider")
+        if not isinstance(provider, str):
+            raise ValueError("provider must be a string")
+        defaults = DEFAULTS.get(provider)
+        if value.get("transport") is None:
             if defaults is None:
                 raise ValueError("custom provider requires explicit transport")
-            self.transport = cast(Transport, defaults[0])
-        if self.base_url is None and defaults:
-            self.base_url = defaults[1]
-        if not self.base_url:
+            value["transport"] = defaults[0]
+        if value.get("base_url") is None and defaults:
+            value["base_url"] = defaults[1]
+        url = value.get("base_url")
+        if not isinstance(url, str) or not url:
             raise ValueError("explicit base_url required")
-        p = urlsplit(self.base_url)
+        p = urlsplit(url)
         if (
             p.scheme not in {"http", "https"}
             or not p.hostname
@@ -69,4 +79,4 @@ class ProviderConfig(StrictModel):
             raise ValueError(
                 "base_url must be an http(s) endpoint without credentials, query or fragment"
             )
-        return self
+        return value

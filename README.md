@@ -50,7 +50,7 @@ async def main():
 asyncio.run(main())
 ```
 
-클라우드는 config의 provider/model을 변경하고 해당 키를 환경변수로 지정합니다. 로컬 모델을 다른 클라우드로 자동 전환하지 않습니다.
+연결 설정은 변경 불가입니다. Provider·모델·주소를 바꿀 때는 새 ProviderConfig와 클라이언트를 만드세요. 클라우드는 provider/model을 지정하고 해당 키를 환경변수로 설정합니다. 로컬 모델을 다른 클라우드로 자동 전환하지 않습니다.
 
 | provider | 기본 transport | 키 환경변수 |
 |---|---|---|
@@ -83,6 +83,8 @@ async with client.stream(request) as events:
 
 도구 정의는 `ToolDefinition`, 선택은 `ToolChoice`, 결과 입력은 `ToolResultBlock`입니다. Wrapper는 도구를 실행하지 않습니다. 앱이 이름·인자·실행 권한을 확인한 뒤 실행합니다. `parse_error`가 있거나 `complete=False`이면 실행하지 마세요.
 
+Chat/Responses에서는 `is_error=True`인 도구 결과를 `{"is_error": true, "content": "원본 결과"}` JSON 문자열로 전달합니다. Chat이 보존할 수 없는 텍스트/도구 혼합 순서는 전송 전에 거부합니다. 과거 도구 호출 이력도 도구 지원 검사 대상입니다.
+
 응답의 `message`를 그대로 대화 기록에 추가하고 도구 결과를 뒤에 붙입니다. `Message.model_dump_json()`/`model_validate_json()` 왕복은 공급사 후속 호출에 필요한 서명·추론 상태도 보존합니다. 이 상태는 사용자에게 표시할 텍스트와 분리되며 Provider/transport/model/엔드포인트에 묶입니다. 상태가 있는 메시지를 다른 연결로 옮기거나 콘텐츠만 수정하면 거부합니다.
 
 [도구 왕복 예제](examples/tool_roundtrip.py)는 부작용 없는 가짜 weather 도구와 실행 단계 제한을 제공합니다. 첫 도구를 강제한 경우 후속 호출은 auto로 바꿔 최종 응답을 허용합니다.
@@ -90,6 +92,8 @@ async with client.stream(request) as events:
 ## 토큰 사용량
 
 `input_tokens`, `output_tokens`, `total_tokens`와 캐시 읽기·쓰기·추론 상세를 제공합니다.
+
+Gemini의 도구 결과 프롬프트 토큰은 입력에 포함합니다. 총량만 보고되면 총량은 유지하고 세부 입력·출력은 None, completeness는 partial로 표시합니다. 완료된 `status=failed` 응답은 오류 코드와 보고된 사용량을 보존하며 자동 재전송하지 않습니다.
 
 - 미제공 값은 `None`이며 보고된 0과 구분합니다.
 - 캐시/추론 상세는 기본 토큰에 다시 더하지 않습니다. 원본 usage 필드는 `provider_usage`에 보존합니다.
@@ -145,6 +149,8 @@ uv run python -m tools.provider_probe --profile tests/profiles/openai.yaml --liv
 ```
 
 모든 후속 요청을 포함한 시도 한도·출력 제한·타임아웃을 적용합니다. 수집 도구의 `--capture-dir`은 헤더를 저장하지 않고 민감 필드를 정제하며, 생성 내용은 합성 테스트 프롬프트만 사용합니다. 캡처 원본과 기대값은 검토 후 별도로 fixture에 반영하세요. 결과는 passed/failed/unsupported/not_run을 구분하고 모델·SDK·서버 버전과 검증일을 남깁니다.
+
+요청 모델은 requested_model, 응답에서 관찰한 모델은 observed_models에 별도로 기록합니다. unknown 지원은 not_run이며, usage 시나리오는 기본 입력·출력·총량을 확인하지 못하면 통과로 표시하지 않습니다. 스트림의 block_index는 최종 message.content의 공개 블록 인덱스이며 숨겨진 추론 블록은 세지 않습니다.
 
 ## 확장 경계
 

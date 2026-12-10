@@ -19,7 +19,7 @@ from ..stream import (
     ToolCallDelta,
     UsageUpdated,
 )
-from .base import attach_state
+from .base import VisibleBlocks, attach_state
 from .openai_chat import dump, finish_reason
 
 
@@ -140,7 +140,7 @@ class GeminiNativeAdapter:
                 )
         message = Message(role="assistant", content=blocks)
         attach_state(message, self.config, {"content": content, "tool_names": names})
-        reason = "SAFETY" if blocked else candidate.get("finish_reason")
+        reason = blocked or candidate.get("finish_reason")
         if not candidates and not blocked:
             raise ProtocolError("Gemini response has no candidate")
         return GenerateResponse(
@@ -166,6 +166,7 @@ class GeminiNativeAdapter:
             parts: list[dict[str, Any]] = []
             call_ids: dict[int, str] = {}
             final: dict[str, Any] = {}
+            visible = VisibleBlocks()
             stopped = False
             try:
                 yield ResponseStarted()
@@ -188,21 +189,31 @@ class GeminiNativeAdapter:
                         for part in (candidate.get("content") or {}).get("parts") or []:
                             index = len(parts)
                             parts.append(part)
-                            if part.get("text") and not part.get("thought"):
-                                yield TextDelta(block_index=index, text=part["text"])
+                            if "text" in part and not part.get("thought"):
+                                public_index = visible.index((index, "text"))
+                                if part["text"]:
+                                    yield TextDelta(block_index=public_index, text=part["text"])
                             if call := part.get("function_call"):
                                 call_id = call.get("id") or "call_" + uuid.uuid4().hex
                                 # Preserve native parts exactly, including ID absence.
                                 call_ids[index] = call_id
                                 yield ToolCallDelta(
-                                    block_index=index,
+                                    block_index=visible.index((index, "tool")),
                                     id=call_id,
                                     name=call["name"],
                                     arguments_delta=json.dumps(call.get("args") or {}),
                                 )
                 if not stopped and not (final.get("prompt_feedback") or {}).get("block_reason"):
                     raise ProtocolError("Truncated Gemini stream")
-                yield ResponseCompleted(response=self.normalize(final, call_ids=call_ids))
+                response = self.normalize(final, call_ids=call_ids)
+                keys = []
+                for i, part in enumerate(parts):
+                    if "text" in part and not part.get("thought"):
+                        keys.append((i, "text"))
+                    if part.get("function_call"):
+                        keys.append((i, "tool"))
+                visible.finish(response.message, keys, self.config)
+                yield ResponseCompleted(response=response)
             finally:
                 await native.aclose()
 

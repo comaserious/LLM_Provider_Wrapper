@@ -1,6 +1,6 @@
 from typing import Any
 
-from ..errors import ProtocolError
+from ..errors import ProtocolError, UnsupportedFeatureError
 from ..models import (
     ContentBlock,
     GenerateRequest,
@@ -9,6 +9,7 @@ from ..models import (
     TextBlock,
     ToolCallBlock,
     ToolResultBlock,
+    tool_result_content,
 )
 from ..stream import (
     LLMStream,
@@ -19,7 +20,7 @@ from ..stream import (
     UsageUpdated,
 )
 from ..usage import TokenUsage
-from .base import attach_state
+from .base import VisibleBlocks, attach_state
 
 
 def finish_reason(reason, has_tools=False):
@@ -32,6 +33,10 @@ def finish_reason(reason, has_tools=False):
         "SAFETY",
         "RECITATION",
         "PROHIBITED_CONTENT",
+        "SPII",
+        "BLOCKLIST",
+        "IMAGE_SAFETY",
+        "IMAGE_PROHIBITED_CONTENT",
     }:
         return "blocked"
     if reason in {"tool_calls", "tool_use", "function_call"}:
@@ -67,13 +72,25 @@ class OpenAIChatAdapter:
                     raise ProtocolError("Malformed conversation state")
                 messages.append(state_message)
                 continue
+            seen_call = False
+            for block in m.content:
+                if isinstance(block, ToolCallBlock):
+                    seen_call = True
+                elif isinstance(block, TextBlock) and seen_call:
+                    raise UnsupportedFeatureError(
+                        "Chat cannot preserve text after tool-call blocks"
+                    )
             text = "".join(b.text for b in m.content if isinstance(b, TextBlock))
             calls = [b for b in m.content if isinstance(b, ToolCallBlock)]
             if m.role == "tool":
                 for b in m.content:
                     if isinstance(b, ToolResultBlock):
                         messages.append(
-                            {"role": "tool", "tool_call_id": b.tool_call_id, "content": b.content}
+                            {
+                                "role": "tool",
+                                "tool_call_id": b.tool_call_id,
+                                "content": tool_result_content(b),
+                            }
                         )
             else:
                 native: dict[str, Any] = {
@@ -162,6 +179,7 @@ class OpenAIChatAdapter:
             native = await self.sdk.chat.completions.create(
                 **self.build_request(request, stream=True)
             )
+            visible = VisibleBlocks()
             text, reasoning = "", ""
             calls: dict[int, dict[str, Any]] = {}
             usage = TokenUsage()
@@ -181,7 +199,9 @@ class OpenAIChatAdapter:
                         delta = choice.get("delta") or {}
                         if delta.get("content"):
                             text += delta["content"]
-                            yield TextDelta(text=delta["content"])
+                            yield TextDelta(
+                                block_index=visible.index(("text", 0)), text=delta["content"]
+                            )
                         reasoning += delta.get("reasoning_content") or ""
                         for part in delta.get("tool_calls") or []:
                             idx = part["index"]
@@ -200,7 +220,7 @@ class OpenAIChatAdapter:
                                 call["function"]["name"] += fn["name"]
                             call["function"]["arguments"] += fn.get("arguments") or ""
                             yield ToolCallDelta(
-                                block_index=idx + 1,
+                                block_index=visible.index(("tool", idx)),
                                 id=part.get("id"),
                                 name=fn.get("name"),
                                 arguments_delta=fn.get("arguments") or "",
@@ -221,6 +241,8 @@ class OpenAIChatAdapter:
                     }
                 )
                 response.usage = usage
+                keys = ([("text", 0)] if text else []) + [("tool", i) for i in sorted(calls)]
+                visible.finish(response.message, keys, self.config)
                 yield ResponseCompleted(response=response)
             finally:
                 await native.close()

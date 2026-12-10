@@ -1,6 +1,11 @@
 """Stable errors; native bodies and credentials never enter public messages."""
 
+import math
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
+
+from .usage import TokenUsage
 
 
 class LLMError(Exception):
@@ -12,12 +17,14 @@ class LLMError(Exception):
         status_code: int | None = None,
         request_id: str | None = None,
         retry_after: float | None = None,
+        usage: TokenUsage | None = None,
     ):
         super().__init__(message)
         self.code = code
         self.status_code = status_code
         self.request_id = request_id
         self.retry_after = retry_after
+        self.usage = usage
         self.attempts: tuple[Any, ...] = ()
 
 
@@ -81,10 +88,20 @@ def translate_error(exc: Exception) -> LLMError:
     response = getattr(exc, "response", None)
     headers = getattr(response, "headers", {})
     retry_after = None
-    try:
-        retry_after = max(0.0, float(headers.get("retry-after") or 0))
-    except TypeError, ValueError:
-        pass
+    value = headers.get("retry-after")
+    if value is not None:
+        try:
+            seconds = float(value)
+            if math.isfinite(seconds):
+                retry_after = max(0.0, seconds)
+        except TypeError, ValueError:
+            try:
+                date = parsedate_to_datetime(value)
+                if date.tzinfo is None:
+                    date = date.replace(tzinfo=timezone.utc)
+                retry_after = max(0.0, (date - datetime.now(timezone.utc)).total_seconds())
+            except TypeError, ValueError, OverflowError:
+                pass
     return cls(
         "Provider request failed",
         status_code=status,

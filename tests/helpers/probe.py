@@ -37,6 +37,7 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
         profile_id=profile.id,
         provider=profile.provider,
         model=profile.model,
+        requested_model=profile.model,
         transport=profile.transport,
         mode=mode,
         usage_origin="fixture" if mode == "replay" else "api",
@@ -53,6 +54,8 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
                     )
                     continue
                 r = await run_replay(profile.id, scenario, stream=scenario == "stream")
+                if r.response.model not in report.observed_models:
+                    report.observed_models.append(r.response.model)
                 expected = case.common_response_expected
                 good = r.request_matches and all(
                     getattr(r.response.usage, k, None) == v
@@ -86,6 +89,7 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
         return report
     config = profile.config()
     report.model = config.model
+    report.requested_model = config.model
     records = []
 
     async def on_attempt(record):
@@ -126,6 +130,12 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
         client = LLMClient(build_adapter(config, http_client=http), on_attempt=on_attempt)
     else:
         client = create_client(config, on_attempt=on_attempt)
+
+    def observe(response):
+        if response.model not in report.observed_models:
+            report.observed_models.append(response.model)
+        return response
+
     calls = 0
 
     async def invoke(request, stream=False):
@@ -134,11 +144,11 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
             raise ProbeLimitReached
         calls += 1
         if not stream:
-            return await client.generate(request)
+            return observe(await client.generate(request))
         async with client.stream(request) as events:
             async for event in events:
                 if isinstance(event, ResponseCompleted):
-                    return event.response
+                    return observe(event.response)
         raise RuntimeError("missing completion")
 
     try:
@@ -195,6 +205,11 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
                                 }
                             )
                         )
+                    if scenario == "usage" and response.usage.completeness != "complete":
+                        report.results[scenario] = ScenarioResult(
+                            status="not_run", reason="usage_not_reported"
+                        )
+                        continue
                     good = bool(response.text) and response.finish_reason not in {
                         "length",
                         "blocked",
@@ -207,9 +222,12 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
                     report.results[scenario] = ScenarioResult(
                         status="not_run", reason="call_limit_reached"
                     )
-                except UnsupportedFeatureError:
+                except UnsupportedFeatureError as exc:
                     report.results[scenario] = ScenarioResult(
-                        status="unsupported", reason="feature_not_supported"
+                        status="not_run" if exc.code == "feature_unknown" else "unsupported",
+                        reason="feature_unverified"
+                        if exc.code == "feature_unknown"
+                        else "feature_not_supported",
                     )
                 except LLMError:
                     report.results[scenario] = ScenarioResult(

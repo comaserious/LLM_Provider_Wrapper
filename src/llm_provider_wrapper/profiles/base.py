@@ -119,6 +119,8 @@ class ProviderProfile:
             output_tokens = count(raw, "output_tokens")
         elif self.kind == "gemini":
             input_tokens = count(raw, "prompt_token_count")
+            if input_tokens is not None:
+                input_tokens += count(raw, "tool_use_prompt_token_count") or 0
             total = count(raw, "total_token_count")
             reasoning = count(raw, "thoughts_token_count")
             cache_read = count(raw, "cached_content_token_count")
@@ -155,6 +157,8 @@ class ProviderProfile:
         total = (
             input_tokens + output_tokens
             if input_tokens is not None and output_tokens is not None
+            else count(raw, "total_token_count" if self.kind == "gemini" else "total_tokens")
+            if self.kind in {"gemini", "chat", "responses"}
             else None
         )
         values = (input_tokens, output_tokens, total, cache_read, cache_write, reasoning)
@@ -167,7 +171,7 @@ class ProviderProfile:
             reasoning_tokens=reasoning,
             source="reported" if any(v is not None for v in values) else "unavailable",
             completeness="complete"
-            if total is not None
+            if total is not None and input_tokens is not None and output_tokens is not None
             else "partial"
             if any(v is not None for v in values)
             else "unavailable",

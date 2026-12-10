@@ -1,10 +1,22 @@
 import hashlib
 import json
+import math
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from .usage import AttemptRecord, TokenUsage
+
+
+def _reject_nonfinite(value):
+    raise ValueError("non-finite JSON number")
+
+
+def _finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("non-finite JSON number")
+    return number
 
 
 class StrictModel(BaseModel):
@@ -28,7 +40,9 @@ class ToolCallBlock(StrictModel):
     @model_validator(mode="after")
     def parse_arguments(self):
         try:
-            value = json.loads(self.arguments_json)
+            value = json.loads(
+                self.arguments_json, parse_constant=_reject_nonfinite, parse_float=_finite_float
+            )
             if not isinstance(value, dict):
                 raise ValueError("arguments must be an object")
             self.arguments = value
@@ -44,6 +58,14 @@ class ToolResultBlock(StrictModel):
     tool_call_id: str = Field(min_length=1)
     content: str
     is_error: bool = False
+
+
+def tool_result_content(result: ToolResultBlock) -> str:
+    return (
+        json.dumps({"is_error": True, "content": result.content}, ensure_ascii=False)
+        if result.is_error
+        else result.content
+    )
 
 
 ContentBlock = Annotated[TextBlock | ToolCallBlock | ToolResultBlock, Field(discriminator="type")]

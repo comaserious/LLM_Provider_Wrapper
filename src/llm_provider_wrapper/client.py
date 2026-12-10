@@ -13,6 +13,14 @@ from .usage import AttemptRecord, TokenUsage
 AttemptCallback = Callable[[AttemptRecord], Awaitable[None]]
 
 
+def _retryable(error: LLMError) -> bool:
+    return (
+        isinstance(error, (RateLimitError, ProviderServerError))
+        and error.status_code is not None
+        and (error.status_code == 429 or 500 <= error.status_code <= 599)
+    )
+
+
 class LLMClient:
     def __init__(
         self,
@@ -32,6 +40,9 @@ class LLMClient:
         profile = getattr(self.adapter, "profile", None)
         if profile is not None:
             profile.map_options(request, self.adapter.config)
+        prepare = getattr(self.adapter, "build_request", None)
+        if prepare is not None:
+            prepare(request)
         if stream:
             self.adapter.capabilities.require("stream")
         return request
@@ -82,12 +93,9 @@ class LLMClient:
                 raise
             except Exception as exc:
                 error = translate_error(exc)
-                await self._record(records, call_id, request, "failed", TokenUsage())
+                await self._record(records, call_id, request, "failed", error.usage or TokenUsage())
                 error.attempts = tuple(records)
-                if (
-                    isinstance(error, (RateLimitError, ProviderServerError))
-                    and n + 1 < self.retry.max_attempts
-                ):
+                if _retryable(error) and n + 1 < self.retry.max_attempts:
                     await self._backoff(error, n)
                     continue
                 raise error from None
@@ -131,16 +139,14 @@ class LLMClient:
                     error = translate_error(exc)
                 finally:
                     if not completed:
-                        if usage.source != "unavailable":
+                        if error is not None and error.usage is not None:
+                            usage = error.usage
+                        elif usage.source != "unavailable":
                             usage = usage.model_copy(update={"completeness": "partial"})
                         await self._record(records, call_id, request, status, usage)
                 if error:
                     error.attempts = tuple(records)
-                    if (
-                        not emitted
-                        and isinstance(error, (RateLimitError, ProviderServerError))
-                        and n + 1 < self.retry.max_attempts
-                    ):
+                    if not emitted and _retryable(error) and n + 1 < self.retry.max_attempts:
                         await self._backoff(error, n)
                         continue
                     raise error

@@ -4,7 +4,7 @@ from pydantic import Field
 
 from .config import ProviderConfig, endpoint_id
 from .errors import InvalidRequestError, UnsupportedFeatureError
-from .models import GenerateRequest, StrictModel, message_digest
+from .models import GenerateRequest, StrictModel, ToolCallBlock, ToolResultBlock, message_digest
 
 
 class Capabilities(StrictModel):
@@ -17,14 +17,27 @@ class Capabilities(StrictModel):
 
     def require(self, feature: str) -> None:
         if self.features.get(feature, "unknown") != "supported":
-            raise UnsupportedFeatureError(f"Feature not declared supported: {feature}")
+            raise UnsupportedFeatureError(
+                f"Feature not declared supported: {feature}",
+                code="feature_unknown"
+                if self.features.get(feature, "unknown") == "unknown"
+                else "feature_unsupported",
+            )
 
 
 def validate_request(
     request: GenerateRequest, config: ProviderConfig, capabilities: Capabilities
 ) -> None:
     capabilities.require("text")
-    if request.tools or (request.tool_choice and request.tool_choice.mode != "none"):
+    if (
+        request.tools
+        or (request.tool_choice and request.tool_choice.mode != "none")
+        or any(
+            isinstance(b, (ToolCallBlock, ToolResultBlock))
+            for m in request.messages
+            for b in m.content
+        )
+    ):
         capabilities.require("tools")
     for field in ("max_output_tokens", "temperature", "top_p", "stop"):
         if getattr(request, field) is not None and field not in capabilities.options:

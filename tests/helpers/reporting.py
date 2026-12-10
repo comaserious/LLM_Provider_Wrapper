@@ -37,6 +37,8 @@ class ProbeReport(BaseModel):
     profile_id: str
     provider: str
     model: str
+    requested_model: str
+    observed_models: list[str] = Field(default_factory=list)
     transport: str
     mode: Literal["replay", "live", "local"]
     usage_origin: Literal["fixture", "api"]

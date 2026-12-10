@@ -18,7 +18,7 @@ from ..stream import (
     UsageUpdated,
 )
 from ..usage import TokenUsage
-from .base import attach_state
+from .base import VisibleBlocks, attach_state
 from .openai_chat import dump, finish_reason
 
 
@@ -128,6 +128,7 @@ class AnthropicMessagesAdapter:
     def stream(self, request):
         async def events():
             usage = TokenUsage()
+            visible = VisibleBlocks()
             stopped = False
             async with self.sdk.messages.stream(**self.build_request(request)) as native:
                 yield ResponseStarted()
@@ -139,21 +140,30 @@ class AnthropicMessagesAdapter:
                         yield UsageUpdated(usage=usage)
                     elif kind == "content_block_start":
                         block = raw["content_block"]
+                        if block["type"] in {"text", "tool_use"}:
+                            visible.index((raw["index"],))
                         if block["type"] == "tool_use":
                             yield ToolCallDelta(
-                                block_index=raw["index"], id=block["id"], name=block["name"]
+                                block_index=visible.index((raw["index"],)),
+                                id=block["id"],
+                                name=block["name"],
                             )
                         elif block["type"] == "text" and block.get("text"):
-                            yield TextDelta(block_index=raw["index"], text=block["text"])
+                            yield TextDelta(
+                                block_index=visible.index((raw["index"],)), text=block["text"]
+                            )
                         elif block["type"] not in {"text", "thinking", "redacted_thinking"}:
                             raise ProtocolError("Unsupported Anthropic stream content")
                     elif kind == "content_block_delta":
                         delta = raw["delta"]
                         if delta["type"] == "text_delta":
-                            yield TextDelta(block_index=raw["index"], text=delta["text"])
+                            yield TextDelta(
+                                block_index=visible.index((raw["index"],)), text=delta["text"]
+                            )
                         elif delta["type"] == "input_json_delta":
                             yield ToolCallDelta(
-                                block_index=raw["index"], arguments_delta=delta["partial_json"]
+                                block_index=visible.index((raw["index"],)),
+                                arguments_delta=delta["partial_json"],
                             )
                     elif kind == "message_delta":
                         usage = self.profile.normalize_usage(raw.get("usage") or {}, previous=usage)
@@ -162,7 +172,14 @@ class AnthropicMessagesAdapter:
                         stopped = True
                 if not stopped:
                     raise ProtocolError("Truncated Anthropic stream")
-                response = self.normalize(dump(await native.get_final_message()))
+                final = dump(await native.get_final_message())
+                response = self.normalize(final)
+                keys = [
+                    (i,)
+                    for i, block in enumerate(final.get("content") or [])
+                    if block.get("type") in {"text", "tool_use"}
+                ]
+                visible.finish(response.message, keys, self.config)
                 response.usage = usage
                 yield ResponseCompleted(response=response)
 
