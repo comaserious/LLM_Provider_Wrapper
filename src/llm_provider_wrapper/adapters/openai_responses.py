@@ -1,4 +1,3 @@
-
 from ..errors import ProtocolError, ProviderServerError
 from ..models import (
     ContentBlock,

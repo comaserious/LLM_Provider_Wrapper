@@ -1,0 +1,22 @@
+{
+  "native_request_expected": {
+    "model": "m",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ],
+    "max_tokens": 128,
+    "stream": true
+  },
+  "common_response_expected": {
+    "text": "hello",
+    "total_tokens": 65
+  }
+}

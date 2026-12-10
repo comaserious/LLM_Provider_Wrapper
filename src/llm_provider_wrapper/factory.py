@@ -57,6 +57,22 @@ def build_adapter(config, *, http_client=None):
             else ProviderProfile("responses")
         )
         return OpenAIResponsesAdapter(config, profile, sdk)
+    if config.transport == "anthropic_messages":
+        try:
+            from anthropic import AsyncAnthropic
+        except ImportError:
+            raise MissingDependencyError("Install llm-provider-wrapper[anthropic]") from None
+        from .adapters.anthropic_messages import AnthropicMessagesAdapter
+        from .profiles.anthropic import AnthropicProfile
+
+        anthropic_sdk = AsyncAnthropic(
+            api_key=key,
+            base_url=config.base_url,
+            max_retries=0,
+            timeout=config.timeout_seconds,
+            **({"http_client": http_client} if http_client else {}),
+        )
+        return AnthropicMessagesAdapter(config, AnthropicProfile("anthropic"), anthropic_sdk)
     raise UnsupportedFeatureError("Transport is not implemented")
 
 

@@ -1,0 +1,45 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ]
+  },
+  "native_responses": [
+    {
+      "body": {
+        "id": "r",
+        "type": "message",
+        "role": "assistant",
+        "model": "m",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 5,
+          "cache_read_input_tokens": 20,
+          "cache_creation_input_tokens": 30
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "origin": "synthetic",
+    "versions": {
+      "anthropic": "0.125.0"
+    }
+  }
+}
