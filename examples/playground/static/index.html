@@ -26,6 +26,12 @@
         <label class="field limit-field"><span>최대 출력 토큰</span><input id="limit" type="number" min="1" max="32768" value="1024" aria-label="최대 출력 토큰"></label>
         <button id="run" class="run-button" type="button"><span class="run-symbol">▶</span><span id="run-label">실행하기</span><kbd>⌘ ↵</kbd></button>
       </div>
+      <div class="reasoning-grid" aria-label="추론 설정">
+        <label class="field"><span>Reasoning</span><select id="reasoning-mode" aria-label="Reasoning 모드"><option value="auto">모델 기본값</option><option value="on">On · 추론 사용</option><option value="off">Off · 추론 끄기</option></select></label>
+        <label class="field"><span>추론 강도</span><select id="reasoning-effort" aria-label="추론 강도"><option value="">On 기본 강도</option></select></label>
+        <label class="field" id="reasoning-budget-field" hidden><span>추론 토큰 예산</span><input id="reasoning-budget" type="number" min="1" placeholder="모델 기본값" aria-label="추론 토큰 예산"></label>
+        <p id="reasoning-hint" role="status">모델별 추론 설정을 확인합니다.</p>
+      </div>
       <div class="controls-bottom"><span id="model-status" role="status">모델 목록을 불러오는 중입니다.</span><label class="switch-label"><input id="stream" type="checkbox"><span class="switch-track"></span>스트림 검사 <span class="hint" title="응답을 모두 받은 뒤 원본 SSE 이벤트와 공통 결과를 표시합니다.">?</span></label></div>
     </section>
     <section class="workspace-tools">
@@ -61,7 +67,7 @@
     </section>
     <section class="result-bar" aria-label="실행 요약">
       <div class="execution-state"><span id="execution-dot" class="dot"></span><div><strong id="execution-status">실행 준비 완료</strong><span id="execution-detail">실행 버튼을 눌러 요청을 전송하세요.</span></div></div>
-      <div class="metrics"><div><span>소요 시간</span><strong id="duration">—</strong></div><div><span>입력 토큰</span><strong id="input-tokens">—</strong></div><div><span>출력 토큰</span><strong id="output-tokens">—</strong></div><div class="total"><span>총 토큰</span><strong id="total-tokens">—</strong></div></div>
+      <div class="metrics"><div><span>소요 시간</span><strong id="duration">—</strong></div><div><span>입력 토큰</span><strong id="input-tokens">—</strong></div><div><span>출력 토큰</span><strong id="output-tokens">—</strong></div><div><span>추론 토큰</span><strong id="reasoning-tokens">—</strong></div><div class="total"><span>총 토큰</span><strong id="total-tokens">—</strong></div></div>
     </section>
     <section class="answer-box" id="answer-box" hidden><span>정규화된 텍스트</span><p id="answer"></p></section>
     <footer class="page-footer"><span><span class="lock-icon">▣</span> API 키는 서버에 보관되며 화면의 인증값은 마스킹됩니다.</span><span>도구는 실행하지 않고 호출 결과만 확인합니다. <span class="footer-dot">·</span> 스트림은 수신 완료 후 표시됩니다.</span></footer>

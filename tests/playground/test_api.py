@@ -221,3 +221,87 @@ async def test_unexpected_model_listing_returns_manual_entry_fallback(monkeypatc
     assert models.status_code == 200
     assert models.json()["status"] == "error"
     assert models.json()["models"] == []
+
+
+@pytest.mark.parametrize(
+    "provider,model,transport,off,efforts",
+    [
+        ("openai", "gpt-5.4-mini", "openai_chat", True, ["low", "medium", "high", "xhigh"]),
+        ("openai", "gpt-5.4-mini", "openai_responses", True, ["low", "medium", "high", "xhigh"]),
+        ("grok", "grok-4.7", "openai_responses", False, ["low", "medium", "high", "xhigh"]),
+        ("kimi", "kimi-k3.1-pro", "openai_chat", False, ["low", "high", "max"]),
+        (
+            "gemini",
+            "gemini-3.1-flash-lite",
+            "gemini_native",
+            False,
+            ["minimal", "low", "medium", "high"],
+        ),
+    ],
+)
+async def test_reasoning_catalog_is_model_and_transport_specific(
+    provider, model, transport, off, efforts
+):
+    app = create_app()
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        r = await c.get(
+            f"/api/reasoning/{provider}", params={"model": model, "transport": transport}
+        )
+    assert r.status_code == 200
+    assert r.json()["status"] == "supported"
+    assert r.json()["can_disable"] is off
+    assert r.json()["efforts"] == efforts
+
+
+async def test_unknown_reasoning_model_has_no_invented_controls():
+    app = create_app()
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        r = await c.get("/api/reasoning/local", params={"model": "some-model"})
+        wrong = await c.get(
+            "/api/reasoning/openai", params={"model": "gpt-5.4-mini", "transport": "gemini_native"}
+        )
+    assert r.status_code == 200 and r.json()["status"] == "unknown"
+    assert r.json()["efforts"] == [] and r.json()["can_disable"] is False
+    assert wrong.status_code == 422
+
+
+@pytest.mark.parametrize("transport", ["openai_responses", "openai_chat"])
+async def test_playground_transmits_common_reasoning_and_preserves_it_in_stage_one(
+    monkeypatch, transport
+):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-private-key")
+    seen = []
+    fixture = "openai" if transport == "openai_responses" else "local-generic"
+    raw = json.loads(Path(f"tests/fixtures/providers/{fixture}/text.json").read_text())[
+        "native_responses"
+    ][0]["body"]
+
+    async def handler(req):
+        seen.append(json.loads(req.content))
+        return httpx.Response(200, json=raw)
+
+    app = create_app(transport=httpx.MockTransport(handler))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as c:
+        r = await c.post(
+            "/api/run",
+            json={
+                "provider": "openai",
+                "model": "gpt-5.4-mini",
+                "transport": transport,
+                "request": {**common(), "reasoning": {"enabled": True, "effort": "low"}},
+            },
+        )
+    assert r.json()["status"] == "completed"
+    assert r.json()["common_request"]["reasoning"] == {"enabled": True, "effort": "low"}
+    assert r.json()["exchanges"][0]["request"]["body"] == seen[0]
+    assert (
+        seen[0]["reasoning"]["effort"]
+        if transport == "openai_responses"
+        else seen[0]["reasoning_effort"]
+    ) == "low"

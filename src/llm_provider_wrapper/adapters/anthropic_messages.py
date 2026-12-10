@@ -86,8 +86,8 @@ class AnthropicMessagesAdapter:
             }
             if choice.name:
                 result["tool_choice"]["name"] = choice.name
-        if request.provider_options:
-            result["extra_body"] = request.provider_options
+        if native := self.profile.native_options(request, self.config):
+            result["extra_body"] = native
         return result
 
     def normalize(self, raw):

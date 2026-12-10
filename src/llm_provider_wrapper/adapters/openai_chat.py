@@ -124,8 +124,8 @@ class OpenAIChatAdapter:
             result["stream"] = True
             if self.capabilities.features.get("usage") == "supported":
                 result["stream_options"] = {"include_usage": True}
-        if request.provider_options:
-            result["extra_body"] = request.provider_options
+        if native := self.profile.native_options(request, self.config):
+            result["extra_body"] = native
         return result
 
     def normalize(self, raw: dict) -> GenerateResponse:

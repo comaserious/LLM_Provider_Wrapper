@@ -5,6 +5,7 @@ from ..capabilities import Capabilities
 from ..config import ProviderConfig
 from ..errors import InvalidRequestError, UnsupportedFeatureError
 from ..models import GenerateRequest
+from ..reasoning import map_reasoning
 from ..usage import TokenUsage
 
 RESERVED = {
@@ -87,6 +88,18 @@ class ProviderProfile:
             raise UnsupportedFeatureError(
                 "Provider option must be explicitly allowed for this model"
             )
+        self.native_options(request, config)
+
+    def native_options(self, request: GenerateRequest, config: ProviderConfig) -> dict[str, Any]:
+        mapped = map_reasoning(request, config)
+        result = dict(request.provider_options)
+        for key, value in mapped.items():
+            previous = result.get(key)
+            if key == "output_config" and isinstance(previous, dict):
+                result[key] = {**previous, **value}
+            else:
+                result[key] = value
+        return result
 
     def map_options(self, request: GenerateRequest, config: ProviderConfig) -> dict[str, Any]:
         self.validate_options(request, config)

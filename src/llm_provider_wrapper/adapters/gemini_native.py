@@ -98,7 +98,7 @@ class GeminiNativeAdapter:
             if choice.name:
                 function_config["allowed_function_names"] = [choice.name]
             options["tool_config"] = {"function_calling_config": function_config}
-        options.update(request.provider_options)
+        options.update(self.profile.native_options(request, self.config))
         return {"model": self.config.model, "contents": contents, "config": options}
 
     def normalize(self, raw, *, call_ids=None):

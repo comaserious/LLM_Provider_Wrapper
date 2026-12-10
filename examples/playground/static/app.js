@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const labels = {openai_responses:'Responses API',openai_chat:'Chat Completions',anthropic_messages:'Messages API',gemini_native:'Generate Content'};
 let providers=[], running=false, result=null, modelLoad=0, toastTimer;
+let reasoningSupport=null, reasoningLoad=0, reasoningTimer;
 const panes={};
 const pretty=value=>JSON.stringify(value,null,2);
 const presets={
@@ -31,7 +32,7 @@ function pane(id,value){
 
 function jsonState(){
   let valid=true;
-  try{const value=JSON.parse($('request-editor').value);if(!value||Array.isArray(value)||typeof value!=='object')valid=false;else $('limit').value=value.max_output_tokens??1024;}catch{valid=false;}
+  try{const value=JSON.parse($('request-editor').value);if(!value||Array.isArray(value)||typeof value!=='object')valid=false;else {$('limit').value=value.max_output_tokens??1024;syncReasoning(value);}}catch{valid=false;}
   $('json-state').classList.toggle('invalid',!valid);
   $('json-state').replaceChildren();
   const dot=document.createElement('i');dot.className='dot '+(valid?'good':'bad');
@@ -50,6 +51,64 @@ function preset(name){
 function state(id,text,kind=''){$(id).textContent=text;$(id).className='stage-state '+kind;}
 function notify(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,1800);}
 function error(message){$('notice').textContent=message;$('notice').hidden=!message;}
+
+function syncReasoning(value){
+  const control=value.reasoning, mode=control==null?'auto':control.enabled===false?'off':'on';
+  const support=reasoningSupport, known=support?.status==='supported';
+  $('reasoning-mode').value=mode;
+  for(const option of $('reasoning-mode').options)option.disabled=option.value==='on'?!known:option.value==='off'?!known||!support.can_disable:false;
+  $('reasoning-mode').disabled=running;
+  const effort=control?.effort??'', budget=control?.budget_tokens??'';
+  $('reasoning-effort').replaceChildren();
+  for(const [val,label] of [['',support?.on_effort?`On 기본 (${support.on_effort})`:'강도 선택 안 함'],...(support?.efforts||[]).map(e=>[e,e])]){
+    const option=document.createElement('option');option.value=val;option.textContent=label;$('reasoning-effort').append(option);
+  }
+  if(effort&&!(support?.efforts||[]).includes(effort)){
+    const option=document.createElement('option');option.value=effort;option.textContent=effort+' (지원 미확인)';option.disabled=true;$('reasoning-effort').append(option);
+  }
+  $('reasoning-effort').value=effort;
+  $('reasoning-effort').disabled=running||mode!=='on'||!known||!support.efforts.length||budget!=='';
+  const hasBudget=support?.budget_min!=null;
+  $('reasoning-budget-field').hidden=!hasBudget&&budget==='';
+  $('reasoning-budget').value=budget;
+  $('reasoning-budget').min=support?.budget_min??1;
+  if(support?.budget_max!=null)$('reasoning-budget').max=support.budget_max;else $('reasoning-budget').removeAttribute('max');
+  $('reasoning-budget').placeholder=support?.default_budget?`기본 ${support.default_budget}`:'자동 예산';
+  $('reasoning-budget').disabled=running||mode!=='on'||!hasBudget||effort!=='';
+  $('reasoning-hint').textContent=!support?'모델별 추론 지원 정보를 확인하는 중입니다.':!known?'이 모델의 공통 추론 제어는 미확인입니다. 기본값으로 사용하거나 모델 분석 후 추가하세요.':hasBudget?`추론 예산: ${support.budget_min} 이상${support.budget_max?' · 최대 '+support.budget_max:''}. 출력 한도에도 추론 토큰이 포함됩니다.`:(support.can_disable?'On/Off 지원. ':'이 모델은 추론을 끌 수 없습니다. ')+(support.efforts.length?'지원 강도: '+support.efforts.join(', ')+'. 강도는 토큰 상한이 아닙니다.':'On/Off만 지원합니다.');
+}
+
+function editReasoning(){
+  if(running)return;
+  try{
+    const value=JSON.parse($('request-editor').value), mode=$('reasoning-mode').value;
+    if(mode==='auto')delete value.reasoning;
+    else if(mode==='off')value.reasoning={enabled:false};
+    else{
+      value.reasoning={enabled:true};
+      if($('reasoning-effort').value)value.reasoning.effort=$('reasoning-effort').value;
+      if($('reasoning-budget').value)value.reasoning.budget_tokens=Number($('reasoning-budget').value);
+    }
+    $('request-editor').value=pretty(value);jsonState();
+  }catch{error('공통 요청 JSON 문법을 먼저 확인하세요.');}
+}
+
+async function loadReasoning(){
+  const version=++reasoningLoad, model=$('model').value.trim();
+  reasoningSupport=null;jsonState();if(!model)return;
+  const params=new URLSearchParams({model,transport:$('transport').value});
+  try{
+    const response=await fetch('/api/reasoning/'+encodeURIComponent($('provider').value)+'?'+params);
+    const data=await response.json();if(version!==reasoningLoad)return;
+    reasoningSupport=response.ok?data:{status:'unknown'};
+  }catch{if(version!==reasoningLoad)return;reasoningSupport={status:'unknown'};}
+  jsonState();
+}
+
+function queueReasoning(){
+  clearTimeout(reasoningTimer);++reasoningLoad;reasoningSupport=null;jsonState();
+  reasoningTimer=setTimeout(loadReasoning,250);
+}
 
 async function loadModels(refresh=false){
   const provider=$('provider').value, version=++modelLoad;
@@ -74,7 +133,7 @@ function selectProvider(){
   $('key-state').textContent=info.id==='local'?'로컬 서버':info.configured?'키 설정됨':'키 미설정';
   $('key-state').className='key-state '+(info.configured?'ready':'missing');
   $('limit').value=['kimi'].includes(info.id)?4096:['grok','deepseek'].includes(info.id)?2048:1024;
-  updateLimit();jsonState();loadModels();
+  updateLimit();jsonState();loadModels();clearTimeout(reasoningTimer);loadReasoning();
 }
 
 function updateLimit(){
@@ -85,7 +144,7 @@ function updateLimit(){
 function resetResult(){
   for(const id of ['native-request','native-response','common-response'])pane(id,null);
   state('request-state','대기');state('response-state','대기');state('common-state','대기');
-  for(const id of ['duration','input-tokens','output-tokens','total-tokens'])$(id).textContent='—';
+  for(const id of ['duration','input-tokens','output-tokens','reasoning-tokens','total-tokens'])$(id).textContent='—';
   $('request-path').textContent='SDK가 전송한 HTTP 요청';$('response-kind').textContent='Provider 원본 응답';
   $('answer-box').hidden=true;$('export').disabled=true;$('finish-reason').textContent='—';
   $('common-kind').textContent='GenerateResponse';$('common-events-toggle').hidden=true;
@@ -117,7 +176,7 @@ function render(data){
   $('execution-status').textContent=success?'실행 완료':'실행을 확인하세요';
   $('execution-detail').textContent=success?`${normalized.model} · ${labels[data.transport]} · ${normalized.usage.completeness}`:data.error?.message||'요청을 확인하세요.';
   $('duration').textContent=data.duration_ms==null?'—':(data.duration_ms/1000).toFixed(2)+'s';
-  for(const [id,key] of [['input-tokens','input_tokens'],['output-tokens','output_tokens'],['total-tokens','total_tokens']])$(id).textContent=normalized?.usage[key]==null?'미제공':normalized.usage[key].toLocaleString();
+  for(const [id,key] of [['input-tokens','input_tokens'],['output-tokens','output_tokens'],['reasoning-tokens','reasoning_tokens'],['total-tokens','total_tokens']])$(id).textContent=normalized?.usage[key]==null?'미제공':normalized.usage[key].toLocaleString();
   $('finish-reason').textContent=normalized?.finish_reason||'—';
   if(normalized){$('answer-box').hidden=false;$('answer').textContent=normalized.text||`도구 호출 ${normalized.tool_calls.length}개가 반환되었습니다. 공통 응답의 tool_calls를 확인하세요.`;}
   if(!success)error(data.error?.message||'실행 오류가 발생했습니다.');
@@ -144,7 +203,10 @@ async function run(){
 }
 
 $('provider').addEventListener('change',selectProvider);
-$('model').addEventListener('input',jsonState);$('request-editor').addEventListener('input',jsonState);
+$('model').addEventListener('input',queueReasoning);$('request-editor').addEventListener('input',jsonState);
+$('transport').addEventListener('change',()=>{clearTimeout(reasoningTimer);loadReasoning();});
+for(const id of ['reasoning-mode','reasoning-effort','reasoning-budget'])$(id).addEventListener('change',editReasoning);
+$('reasoning-budget').addEventListener('input',editReasoning);
 $('limit').addEventListener('change',updateLimit);$('refresh-models').addEventListener('click',()=>loadModels(true));
 $('run').addEventListener('click',run);
 $('common-events-toggle').addEventListener('click',()=>{

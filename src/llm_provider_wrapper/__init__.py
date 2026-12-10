@@ -7,12 +7,14 @@ from .models import (
     GenerateRequest,
     GenerateResponse,
     Message,
+    ReasoningConfig,
     TextBlock,
     ToolCallBlock,
     ToolChoice,
     ToolDefinition,
     ToolResultBlock,
 )
+from .reasoning import ReasoningCapabilities, get_reasoning_capabilities
 from .stream import LLMStream, StreamEvent
 from .usage import AttemptRecord, TokenUsage, UsageAccumulator, UsageSummary
 
@@ -27,6 +29,9 @@ __all__ = [
     "ContinuationState",
     "GenerateRequest",
     "GenerateResponse",
+    "ReasoningConfig",
+    "ReasoningCapabilities",
+    "get_reasoning_capabilities",
     "Message",
     "TextBlock",
     "ToolCallBlock",

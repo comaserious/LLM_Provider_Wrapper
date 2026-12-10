@@ -68,6 +68,25 @@ OpenAI의 기본값은 Responses API이며 `ProviderConfig(provider="openai", mo
 
 같은 요청 형식을 재사용할 수 있지만 모델의 기능·옵션·생성 결과·토큰 수가 같다는 의미는 아닙니다. 도구 지원은 `capabilities={"tools": "supported"}`처럼 검증한 경우 선언합니다. 알 수 없거나 미지원인 기능은 오류로 알리고 입력을 조용히 삭제하지 않습니다. 모델별로 무시되는 샘플링 옵션도 프로필에서 거부합니다.
 
+## Reasoning 제어
+
+에이전트에서도 `GenerateRequest`의 공통 필드로 추론을 설정합니다.
+
+```python
+from llm_provider_wrapper import ReasoningConfig, get_reasoning_capabilities
+
+request = GenerateRequest(
+    messages=[Message(role="user", content=[TextBlock(text="계획을 세워줘")])],
+    reasoning=ReasoningConfig(enabled=True, effort="low"),
+    max_output_tokens=2048,
+)
+# off: ReasoningConfig(enabled=False)
+# 공급사 기본값 유지: reasoning 생략 또는 None
+support = get_reasoning_capabilities(config)  # 모델별 off/강도/예산 지원 조회
+```
+
+OpenAI Chat/Responses 모두 같은 공통 필드를 사용합니다. 지원하지 않는 off·강도·예산과 native 옵션 충돌은 전송 전에 거부합니다. 미등록 모델과 로컬 서버는 추론 제어를 미확인으로 처리합니다. 추론 토큰은 출력 토큰에 포함되므로 별도로 더하지 않습니다. [모델별 지원과 사용법](docs/reasoning.md)을 확인하세요.
+
 ## 스트리밍
 
 ```python
@@ -133,8 +152,9 @@ uv run python -m tools.playground
 
 1. Provider와 모델을 선택합니다. 모델 목록 새로고침과 모델 ID 직접 입력을 지원합니다.
 2. OpenAI는 **Responses API / Chat Completions** 중 사용할 형식을 선택합니다.
+   Reasoning 기본값/On/Off와 모델별 추론 강도를 선택합니다. 예산 방식 모델은 토큰 예산을 입력할 수 있습니다. JSON과 설정은 양방향으로 동기화됩니다.
 3. 공통 요청 JSON을 편집하거나 기본 대화·도구 호출·다중 대화 프리셋을 선택합니다.
-4. 실행하면 **공통 요청 → 실제 HTTP 요청 → Provider 원본 응답 → 공통 응답**을 비교할 수 있습니다. 입력·출력·총 토큰과 소요 시간도 표시됩니다.
+4. 실행하면 **공통 요청 → 실제 HTTP 요청 → Provider 원본 응답 → 공통 응답**을 비교할 수 있습니다. 입력·출력·추론·총 토큰과 소요 시간도 표시됩니다.
 
 각 실행은 실제 API를 호출하므로 요금이 발생할 수 있습니다. 도구 프리셋은 도구 호출을 확인하며 도구를 실행하지 않습니다. 스트림 검사는 원본 SSE와 최종 공통 응답을 수신 완료 후 표시합니다. 결과 복사와 JSON 내보내기를 지원합니다.
 

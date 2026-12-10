@@ -1,17 +1,17 @@
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from llm_provider_wrapper import GenerateRequest
+from llm_provider_wrapper import GenerateRequest, ProviderConfig, get_reasoning_capabilities
 from llm_provider_wrapper.models import StrictModel
 
-from .catalog import PROVIDERS, Catalog, provider_catalog
+from .catalog import PROVIDERS, Catalog, base_url, provider_catalog
 from .trace import Redactor, execute
 
 Provider = Literal["openai", "anthropic", "gemini", "grok", "deepseek", "kimi", "local"]
@@ -67,6 +67,24 @@ def create_app(*, transport=None):
     @app.get("/api/models/{provider}")
     async def get_models(provider: Provider, refresh: bool = False):
         return Redactor().clean(await catalog.models(provider, refresh=refresh))
+
+    @app.get("/api/reasoning/{provider}")
+    async def reasoning_support(
+        provider: Provider,
+        model: str = Query(min_length=1, max_length=512),
+        transport: str | None = None,
+    ):
+        choices = PROVIDERS[provider]["transports"]
+        selected = transport or choices[0]
+        if selected not in choices:
+            raise HTTPException(422, "API 형식이 Provider와 일치하지 않습니다.")
+        try:
+            config = ProviderConfig(
+                provider=provider, model=model, transport=selected, base_url=base_url(provider)
+            )
+        except ValueError:
+            raise HTTPException(422, "서버의 Provider 설정을 확인하세요.") from None
+        return get_reasoning_capabilities(config).model_dump(mode="json")
 
     @app.post("/api/run")
     async def run(body: RunInput, request: Request):

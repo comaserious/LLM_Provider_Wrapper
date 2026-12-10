@@ -126,6 +126,23 @@ class ToolChoice(StrictModel):
         return self
 
 
+ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max"]
+
+
+class ReasoningConfig(StrictModel):
+    enabled: bool = Field(default=True, strict=True)
+    effort: ReasoningEffort | None = None
+    budget_tokens: int | None = Field(default=None, gt=0, strict=True)
+
+    @model_validator(mode="after")
+    def validate_controls(self):
+        if not self.enabled and (self.effort is not None or self.budget_tokens is not None):
+            raise ValueError("reasoning off cannot specify effort or budget_tokens")
+        if self.effort is not None and self.budget_tokens is not None:
+            raise ValueError("choose reasoning effort or budget_tokens")
+        return self
+
+
 class GenerateRequest(StrictModel):
     messages: list[Message] = Field(min_length=1)
     system: str | None = None
@@ -135,6 +152,7 @@ class GenerateRequest(StrictModel):
     temperature: float | None = Field(default=None, ge=0)
     top_p: float | None = Field(default=None, ge=0, le=1)
     stop: list[str] | None = None
+    reasoning: ReasoningConfig | None = None
     provider_options: dict[str, JsonValue] = Field(default_factory=dict)
     run_id: str | None = None
 

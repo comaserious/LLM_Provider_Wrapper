@@ -5,7 +5,7 @@ from .base import ProviderProfile
 class DeepSeekProfile(ProviderProfile):
     def validate_options(self, request, config):
         super().validate_options(request, config)
-        thinking = request.provider_options.get("thinking")
+        thinking = self.native_options(request, config).get("thinking")
         enabled = not (isinstance(thinking, dict) and thinking.get("type") == "disabled")
         if enabled and request.temperature is not None:
             raise UnsupportedFeatureError("temperature has no effect in DeepSeek thinking mode")
