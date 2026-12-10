@@ -1,18 +1,22 @@
+import asyncio
+import contextlib
 import json
 import os
 import time
 import uuid
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+import anyio
 import httpx
 
 from llm_provider_wrapper import ProviderConfig
 from llm_provider_wrapper.client import LLMClient
 from llm_provider_wrapper.errors import LLMError
 from llm_provider_wrapper.factory import build_adapter
-from llm_provider_wrapper.stream import ResponseCompleted
+from llm_provider_wrapper.stream import ResponseCompleted, TextDelta
 
 from .catalog import api_key, base_url
+from .sse import ObservedStream, parse_sse
 
 SENSITIVE = {
     "authorization",
@@ -67,36 +71,9 @@ class Redactor:
         return self.clean(urlunsplit((parts.scheme, parts.netloc, parts.path, query, "")))
 
 
-def parse_sse(text):
-    events = []
-    name = None
-    data = []
-
-    def flush():
-        nonlocal name, data
-        if data:
-            raw = "\n".join(data)
-            try:
-                value = json.loads(raw)
-            except ValueError:
-                value = raw
-            events.append({"event": name, "data": value})
-        name = None
-        data = []
-
-    for line in text.splitlines():
-        if not line:
-            flush()
-        elif line.startswith("event:"):
-            name = line[6:].lstrip()
-        elif line.startswith("data:"):
-            data.append(line[5:].lstrip())
-    flush()
-    return events
-
-
 class Trace:
-    def __init__(self):
+    def __init__(self, emit=None):
+        self.emit = emit
         self.redactor = Redactor()
         self.exchanges = []
 
@@ -117,26 +94,55 @@ class Trace:
             }
         )
 
+        if self.emit:
+            await self.emit(
+                "native_request",
+                {
+                    "exchange_index": len(self.exchanges) - 1,
+                    "request": self.exchanges[-1]["request"],
+                },
+            )
+
     async def response(self, response):
-        raw = await response.aread()
-        text = raw.decode(errors="replace")
+        index = len(self.exchanges) - 1
         data = {
             "status_code": response.status_code,
             "headers": self.redactor.clean(dict(response.headers)),
         }
+        self.exchanges[index]["response"] = data
         if "text/event-stream" in response.headers.get("content-type", ""):
-            data["events"] = self.redactor.clean(parse_sse(text))
+            data["events"] = []
+            if self.emit:
+                await self.emit("native_response", {"exchange_index": index, "response": data})
+
+            async def observe(event):
+                safe = self.redactor.clean(event)
+                data["events"].append(safe)
+                if self.emit:
+                    await self.emit("native_event", {"exchange_index": index, "event": safe})
+
+            if response.is_stream_consumed:
+                # Buffered/custom transports can already have populated _content.
+                for event in parse_sse(response.content.decode(errors="replace")):
+                    await observe(event)
+            else:
+                response.stream = ObservedStream(
+                    response.stream, observe, response.headers.get("content-encoding", "identity")
+                )
         else:
+            raw = await response.aread()
+            text = raw.decode(errors="replace")
             try:
                 body = json.loads(text)
             except ValueError:
                 body = text
             data["body"] = self.redactor.clean(body)
-        self.exchanges[-1]["response"] = data
+            if self.emit:
+                await self.emit("native_response", {"exchange_index": index, "response": data})
 
 
-async def execute(body, *, transport=None):
-    trace = Trace()
+async def execute(body, *, transport=None, emit=None):
+    trace = Trace(emit)
     start = time.monotonic()
     request = body.request
     if request.max_output_tokens is None:
@@ -152,7 +158,10 @@ async def execute(body, *, transport=None):
         "common_events": [],
         "error": None,
         "status": "error",
+        "first_text_ms": None,
     }
+    if emit:
+        await emit("run_started", report)
     try:
         config = ProviderConfig(
             provider=body.provider,
@@ -165,6 +174,7 @@ async def execute(body, *, transport=None):
         async with httpx.AsyncClient(
             transport=transport,
             timeout=60,
+            headers={"Accept-Encoding": "identity"},
             event_hooks={"request": [trace.request], "response": [trace.response]},
         ) as http:
             async with LLMClient(build_adapter(config, http_client=http)) as client:
@@ -172,9 +182,16 @@ async def execute(body, *, transport=None):
                     response = None
                     async with client.stream(request) as events:
                         async for event in events:
-                            report["common_events"].append(
-                                trace.redactor.clean(event.model_dump(mode="json"))
-                            )
+                            safe = trace.redactor.clean(event.model_dump(mode="json"))
+                            report["common_events"].append(safe)
+                            if (
+                                isinstance(event, TextDelta)
+                                and event.text
+                                and report["first_text_ms"] is None
+                            ):
+                                report["first_text_ms"] = round((time.monotonic() - start) * 1000)
+                            if emit:
+                                await emit("common_event", safe)
                             if isinstance(event, ResponseCompleted):
                                 response = event.response
                     if response is None:
@@ -205,4 +222,43 @@ async def execute(body, *, transport=None):
             "message": "실행 중 오류가 발생했습니다. 실제 응답 패널을 확인하세요.",
         }
     report["duration_ms"] = round((time.monotonic() - start) * 1000)
+    if emit:
+        await emit("run_finished", report)
     return report
+
+
+async def stream_execute(body, *, transport=None):
+    """A bounded producer is cancelled and awaited when the browser disconnects."""
+    queue = asyncio.Queue(maxsize=64)
+    start = time.monotonic()
+    sequence = 0
+
+    async def emit(kind, data):
+        nonlocal sequence
+        sequence += 1
+        # Snapshot now: the report continues to mutate while the consumer drains.
+        await queue.put(
+            {
+                "seq": sequence,
+                "type": kind,
+                "elapsed_ms": round((time.monotonic() - start) * 1000),
+                "data": json.loads(json.dumps(data, ensure_ascii=False)),
+            }
+        )
+
+    async def produce():
+        await execute(body.model_copy(update={"stream": True}), transport=transport, emit=emit)
+
+    producer = asyncio.create_task(produce())
+    try:
+        while True:
+            event = await queue.get()
+            yield event
+            if event["type"] == "run_finished":
+                break
+    finally:
+        producer.cancel()
+        # Starlette disconnect cancels the response scope too; shield cleanup only.
+        with anyio.CancelScope(shield=True):
+            with contextlib.suppress(asyncio.CancelledError):
+                await producer

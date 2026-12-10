@@ -1,8 +1,10 @@
+import json
+from contextlib import aclosing
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -11,7 +13,7 @@ from llm_provider_wrapper import GenerateRequest, ProviderConfig, get_model_prof
 from llm_provider_wrapper.models import StrictModel
 
 from .catalog import PROVIDERS, Catalog, base_url, provider_catalog
-from .trace import Redactor, execute
+from .trace import Redactor, execute, stream_execute
 
 STATIC = Path(__file__).parent / "static"
 
@@ -107,6 +109,29 @@ def create_app(*, transport=None):
         if origin and origin != str(request.base_url).rstrip("/"):
             raise HTTPException(403, "이 화면과 같은 Origin에서만 실행할 수 있습니다.")
         return await execute(body, transport=transport)
+
+    @app.post("/api/run/stream")
+    async def run_stream(body: RunInput, request: Request):
+        origin = request.headers.get("origin")
+        if origin and origin != str(request.base_url).rstrip("/"):
+            raise HTTPException(403, "이 화면과 같은 Origin에서만 실행할 수 있습니다.")
+
+        async def frames():
+            async with aclosing(stream_execute(body, transport=transport)) as events:
+                async for event in events:
+                    yield (
+                        "event: "
+                        + event["type"]
+                        + "\ndata: "
+                        + json.dumps(event, ensure_ascii=False)
+                        + "\n\n"
+                    )
+
+        return StreamingResponse(
+            frames(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     # Static route registration is conditional for API-only deployments/tests.
     if STATIC.is_dir():

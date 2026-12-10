@@ -215,13 +215,23 @@ function resetResult(){
   $('response-footer').textContent='원본 상태 코드 · 본문';
 }
 
+function commonResult(data){
+  if(data.common_response)return data.common_response;
+  if(typeof data.partial_text==='string')return {status:data.status,partial_text:data.partial_text,partial_tools:data.partial_tools||[],usage:data.partial_usage??null,usage_final:false,error:data.error??null};
+  return data.error||null;
+}
+function commonResultLabel(data){
+  return data.common_response?'GenerateResponse':typeof data.partial_text==='string'?'미완료 스트림 · 부분 결과':'실행 오류';
+}
+
 function render(data){
   result=data;
   if(data.common_request){$('request-editor').value=pretty(data.common_request);jsonState();}
   const exchanges=data.exchanges||[];
   pane('native-request',exchanges.length===1?exchanges[0].request:exchanges.length?exchanges.map(x=>x.request):null);
   pane('native-response',exchanges.length===1?exchanges[0].response:exchanges.length?exchanges.map(x=>x.response):null);
-  pane('common-response',data.common_response||data.error||null);
+  pane('common-response',commonResult(data));
+  $('common-kind').textContent=commonResultLabel(data);
   $('common-events-toggle').hidden=!data.common_events?.length;
   const last=exchanges.at(-1);
   if(last){
@@ -232,18 +242,13 @@ function render(data){
     $('response-kind').textContent=last.response?.events?'원본 SSE 이벤트':'Provider 원본 JSON';
     $('response-footer').textContent=last.response?.events?last.response.events.length+'개 원본 이벤트':'원본 상태 코드 · 본문';
   }else state('request-state','전송 안 됨','error');
-  const success=data.status==='completed', normalized=data.common_response;
+  const success=data.status==='completed', cancelled=data.status==='cancelled', normalized=data.common_response;
   state('common-state',success?'변환 완료':'실행 오류',success?'success':'error');
   $('execution-dot').className='dot '+(success?'good':'bad');
   $('execution-status').textContent=success?'실행 완료':'실행을 확인하세요';
   $('execution-detail').textContent=success?`${normalized.model} · ${labels[data.transport]} · ${normalized.usage.completeness}`:data.error?.message||'요청을 확인하세요.';
   $('duration').textContent=data.duration_ms==null?'—':(data.duration_ms/1000).toFixed(2)+'s';
-  for(const [id,key] of [['input-tokens','input_tokens'],['output-tokens','output_tokens'],['reasoning-tokens','reasoning_tokens'],['total-tokens','total_tokens']])$(id).textContent=normalized?.usage[key]==null?'미제공':normalized.usage[key].toLocaleString();
-  const usage=normalized?.usage, read=usage?.cache_read_tokens, write=usage?.cache_write_tokens, input=usage?.input_tokens;
-  $('cache-read-tokens').textContent=read==null?'미제공':read.toLocaleString();
-  $('cache-write-tokens').textContent=write==null?'미제공':write.toLocaleString();
-  $('cache-reuse').textContent=read!=null&&input>0?(100*read/input).toFixed(1)+'%':'미제공';
-  $('cache-result-hint').textContent=read>0?'캐시 읽기 적중 확인 · 재사용률은 읽기/전체 입력 토큰입니다. 요금 할인율과 다릅니다.':read===0?'이번 응답의 캐시 읽기는 0입니다. 고정 입력을 유지하고 다시 실행해 비교하세요.':'Provider가 캐시 읽기 토큰을 제공하지 않아 적중 여부를 확인할 수 없습니다.';
+  renderUsage(normalized?.usage);
   $('finish-reason').textContent=normalized?.finish_reason||'—';
   if(normalized){$('answer-box').hidden=false;$('answer').textContent=normalized.text||`도구 호출 ${normalized.tool_calls.length}개가 반환되었습니다. 공통 응답의 tool_calls를 확인하세요.`;}
   $('answer-label').textContent='정규화된 텍스트';
@@ -257,18 +262,28 @@ function render(data){
     state('common-state',names[structured.status],valid?'success':'error');
     if(!valid&&structured.status!=='tool_call'){$('execution-dot').className='dot bad';$('execution-status').textContent=names[structured.status];}
   }
-  if(!success)error(data.error?.message||'실행 오류가 발생했습니다.');
+  if(!success&&!cancelled)error(data.error?.message||'실행 오류가 발생했습니다.');
   $('export').disabled=false;
 }
 
+function renderUsage(usage,{pending=false,partial=false}={}){
+  const missing=pending?'집계 대기':'미제공';
+  for(const [id,key] of [['input-tokens','input_tokens'],['output-tokens','output_tokens'],['reasoning-tokens','reasoning_tokens'],['total-tokens','total_tokens'],['cache-read-tokens','cache_read_tokens'],['cache-write-tokens','cache_write_tokens']])$(id).textContent=usage?.[key]==null?missing:usage[key].toLocaleString();
+  const read=usage?.cache_read_tokens, input=usage?.input_tokens;
+  $('cache-reuse').textContent=read!=null&&input>0?(100*read/input).toFixed(1)+'%':missing;
+  $('cache-result-hint').textContent=partial?'중단·오류 시점까지 보고된 부분 사용량입니다. 최종 과금 사용량과 다를 수 있습니다.':pending?'제공자가 보고한 사용량만 갱신합니다. 이벤트·텍스트 조각 수를 토큰으로 세지 않습니다.':read>0?'캐시 읽기 적중 확인 · 재사용률은 읽기/전체 입력 토큰입니다. 요금 할인율과 다릅니다.':read===0?'이번 응답의 캐시 읽기는 0입니다. 고정 입력을 유지하고 다시 실행해 비교하세요.':'Provider가 캐시 읽기 토큰을 제공하지 않아 적중 여부를 확인할 수 없습니다.';
+}
+const liveUI=new ProviderLiveUI({pane,stage:state,usage:renderUsage,renderFinal:render});
+
 async function run(){
   if(running||!jsonState())return;
-  error('');resetResult();running=true;document.body.classList.add('running');
+  error('');resetResult();$('live-stream').hidden=!$('stream').checked;running=true;document.body.classList.add('running');
   $('run-label').textContent='응답 대기 중';$('execution-dot').className='dot active';
   $('execution-status').textContent='모델에 요청하고 있습니다';$('execution-detail').textContent='응답을 모두 받으면 4단계 결과가 표시됩니다.';
   ['provider','model','transport','limit','stream'].forEach(id=>$(id).disabled=true);$('request-editor').readOnly=true;jsonState();
   const payload={provider:$('provider').value,model:$('model').value.trim(),transport:$('transport').value,stream:$('stream').checked,request:JSON.parse($('request-editor').value)};
   try{
+    if(payload.stream){await liveUI.run(payload);return;}
     const response=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const data=await response.json();
     if(!response.ok){data.status='error';data.exchanges=[];}
@@ -293,8 +308,8 @@ $('run').addEventListener('click',run);
 $('common-events-toggle').addEventListener('click',()=>{
   if(!result?.common_events?.length)return;
   const show=$('common-events-toggle').getAttribute('aria-pressed')!=='true';
-  pane('common-response',show?result.common_events:result.common_response||result.error);
-  $('common-kind').textContent=show?'공통 스트림 이벤트':'GenerateResponse';
+  pane('common-response',show?result.common_events:commonResult(result));
+  $('common-kind').textContent=show?'공통 스트림 이벤트':commonResultLabel(result);
   $('common-events-toggle').textContent=show?'최종 응답 보기':'공통 이벤트 보기';
   $('common-events-toggle').setAttribute('aria-pressed',String(show));
 });
