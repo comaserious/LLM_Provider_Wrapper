@@ -62,7 +62,10 @@ class OpenAIChatAdapter:
             messages.append({"role": "system", "content": request.system})
         for m in request.messages:
             if m.provider_state:
-                messages.append(m.provider_state.payload["message"])
+                state_message = m.provider_state.payload.get("message")
+                if not isinstance(state_message, dict):
+                    raise ProtocolError("Malformed conversation state")
+                messages.append(state_message)
                 continue
             text = "".join(b.text for b in m.content if isinstance(b, TextBlock))
             calls = [b for b in m.content if isinstance(b, ToolCallBlock)]

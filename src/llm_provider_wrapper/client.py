@@ -29,6 +29,9 @@ class LLMClient:
         # Boundary revalidation prevents mutated Pydantic objects bypassing the contract.
         request = GenerateRequest.model_validate(request.model_dump())
         validate_request(request, self.adapter.config, self.adapter.capabilities)
+        profile = getattr(self.adapter, "profile", None)
+        if profile is not None:
+            profile.map_options(request, self.adapter.config)
         if stream:
             self.adapter.capabilities.require("stream")
         return request

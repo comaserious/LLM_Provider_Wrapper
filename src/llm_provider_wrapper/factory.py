@@ -41,8 +41,13 @@ def build_adapter(config, *, http_client=None):
         )
         if config.transport == "openai_chat":
             from .adapters.openai_chat import OpenAIChatAdapter
+            from .profiles.deepseek import DeepSeekProfile
+            from .profiles.kimi import KimiProfile
 
-            return OpenAIChatAdapter(config, ProviderProfile("chat"), sdk)
+            profile = {"deepseek": DeepSeekProfile, "kimi": KimiProfile}.get(
+                config.provider, ProviderProfile
+            )("chat")
+            return OpenAIChatAdapter(config, profile, sdk)
     raise UnsupportedFeatureError("Transport is not implemented")
 
 
