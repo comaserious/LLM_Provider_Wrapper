@@ -1,0 +1,18 @@
+{
+  "native_request_expected": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ]
+  },
+  "common_response_expected": {
+    "text": "hello"
+  }
+}

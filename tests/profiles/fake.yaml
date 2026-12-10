@@ -1,0 +1,8 @@
+id: fake
+provider: local
+model: m
+transport: openai_chat
+base_url: http://localhost/v1
+capabilities: {text: supported, tools: supported, stream: supported}
+scenarios: [text]
+limits: {max_attempts: 3, max_output_tokens: 128, timeout_seconds: 10}

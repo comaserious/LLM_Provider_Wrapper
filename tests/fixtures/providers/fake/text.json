@@ -1,0 +1,22 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ]
+      }
+    ]
+  },
+  "native_responses": [],
+  "metadata": {
+    "origin": "synthetic",
+    "versions": {
+      "fake": "1"
+    }
+  }
+}
