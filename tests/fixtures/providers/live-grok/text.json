@@ -1,0 +1,119 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Reply with exactly OK."
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 2048
+  },
+  "native_responses": [
+    {
+      "body": {
+        "created_at": 1796869381,
+        "completed_at": 1796869383,
+        "id": "fixture_id",
+        "max_output_tokens": 2048,
+        "model": "grok-4.7",
+        "object": "response",
+        "output": [
+          {
+            "id": "fixture_id",
+            "summary": [
+              {
+                "text": "The user wants a reply of exactly \"OK\".\n\nThis is a direct request with no hidden harmful intent, so it does not constitute a jailbreak attempt.",
+                "type": "summary_text"
+              }
+            ],
+            "type": "reasoning",
+            "status": "completed"
+          },
+          {
+            "content": [
+              {
+                "type": "output_text",
+                "text": "OK",
+                "logprobs": [],
+                "annotations": []
+              }
+            ],
+            "id": "fixture_id",
+            "role": "assistant",
+            "type": "message",
+            "status": "completed"
+          }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "reasoning": {
+          "effort": "high",
+          "summary": "detailed"
+        },
+        "temperature": 0.7,
+        "text": {
+          "format": {
+            "type": "text"
+          }
+        },
+        "tool_choice": "auto",
+        "tools": [],
+        "top_p": 0.95,
+        "usage": {
+          "input_tokens": 1220,
+          "input_tokens_details": {
+            "cached_tokens": 1152
+          },
+          "output_tokens": 232,
+          "output_tokens_details": {
+            "reasoning_tokens": 231
+          },
+          "total_tokens": 1452,
+          "num_sources_used": 0,
+          "num_server_side_tools_used": 0,
+          "cost_in_usd_ticks": 21040000,
+          "context_details": {
+            "input_tokens": 1220,
+            "output_tokens": 239
+          }
+        },
+        "user": null,
+        "incomplete_details": null,
+        "status": "completed",
+        "store": false,
+        "metadata": {
+          "system_fingerprint": "fp_b507827d1c19f448"
+        },
+        "background": false,
+        "service_tier": "default",
+        "truncation": "disabled",
+        "top_logprobs": 0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "prompt_cache_key": null,
+        "max_tool_calls": null,
+        "safety_identifier": null,
+        "error": null,
+        "instructions": null
+      }
+    }
+  ],
+  "metadata": {
+    "origin": "captured",
+    "versions": {
+      "openai": "2.54.0",
+      "anthropic": "0.125.0",
+      "google-genai": "1.75.0"
+    },
+    "verified_at": "2026-12-10",
+    "redacted_fields": [
+      "encrypted_content",
+      "id"
+    ]
+  }
+}

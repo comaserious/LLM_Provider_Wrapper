@@ -1,0 +1,22 @@
+{
+  "native_request_expected": {
+    "model": "grok-4.7",
+    "input": [
+      {
+        "role": "user",
+        "content": "Reply with exactly OK."
+      }
+    ],
+    "store": false,
+    "max_output_tokens": 2048
+  },
+  "common_response_expected": {
+    "text": "OK",
+    "model": "grok-4.7",
+    "input_tokens": 1220,
+    "output_tokens": 232,
+    "total_tokens": 1452,
+    "reasoning_tokens": 231,
+    "cache_read_tokens": 1152
+  }
+}

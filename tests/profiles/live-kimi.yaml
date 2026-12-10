@@ -1,0 +1,24 @@
+{
+  "id": "live-kimi",
+  "provider": "kimi",
+  "model": "kimi-k3.1-pro",
+  "transport": "openai_chat",
+  "server_profile": "generic",
+  "base_url": null,
+  "capabilities": {
+    "text": "supported",
+    "tools": "supported",
+    "stream": "supported",
+    "usage": "supported"
+  },
+  "scenarios": [
+    "text"
+  ],
+  "limits": {
+    "max_attempts": 6,
+    "max_output_tokens": 4096,
+    "timeout_seconds": 60
+  },
+  "api_key_env": "MOONSHOT_API_KEY",
+  "model_env": null
+}

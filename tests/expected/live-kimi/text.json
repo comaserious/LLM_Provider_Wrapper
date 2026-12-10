@@ -1,0 +1,21 @@
+{
+  "native_request_expected": {
+    "model": "kimi-k3.1-pro",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Reply with exactly OK."
+      }
+    ],
+    "max_tokens": 4096
+  },
+  "common_response_expected": {
+    "text": "OK",
+    "model": "kimi-k3.1-pro",
+    "input_tokens": 90,
+    "output_tokens": 53,
+    "total_tokens": 143,
+    "cache_write_tokens": 0,
+    "reasoning_tokens": 37
+  }
+}

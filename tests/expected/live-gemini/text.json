@@ -1,0 +1,24 @@
+{
+  "native_request_expected": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Reply with exactly OK."
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "maxOutputTokens": 1024
+    }
+  },
+  "common_response_expected": {
+    "text": "OK.",
+    "model": "gemini-3.1-flash-lite",
+    "input_tokens": 6,
+    "output_tokens": 2,
+    "total_tokens": 8
+  }
+}

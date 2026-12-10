@@ -1,0 +1,65 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Reply with exactly OK."
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 1024
+  },
+  "native_responses": [
+    {
+      "body": {
+        "model": "claude-haiku-5-5",
+        "id": "fixture_id",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "OK"
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 18,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 4,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      }
+    }
+  ],
+  "metadata": {
+    "origin": "captured",
+    "versions": {
+      "openai": "2.54.0",
+      "anthropic": "0.125.0",
+      "google-genai": "1.75.0"
+    },
+    "verified_at": "2026-12-10",
+    "redacted_fields": [
+      "id"
+    ]
+  }
+}

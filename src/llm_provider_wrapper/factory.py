@@ -24,6 +24,8 @@ def build_adapter(config: ProviderConfig, *, http_client: Any = None) -> Provide
         if config.api_key
         else os.getenv(KEY_ENV.get(config.provider, ""))
     )
+    if not key and config.provider == "gemini":
+        key = os.getenv("GOOGLE_API_KEY")
     if config.provider == "local":
         if config.server_profile not in SERVER_PROFILES:
             raise InvalidRequestError("Unknown server profile")

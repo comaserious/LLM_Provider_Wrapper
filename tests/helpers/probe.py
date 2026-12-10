@@ -78,7 +78,7 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
         report.usage = ledger.summary()
         return report
     reason = None
-    if mode == "live" and (not profile.api_key_env or not os.getenv(profile.api_key_env)):
+    if mode == "live" and not profile.api_key_value():
         reason = "credentials_unavailable"
     if mode == "local" and profile.provider != "local":
         reason = "local_mode_requires_local_profile"

@@ -1,5 +1,3 @@
-import os
-
 import pytest
 import pytest_socket
 
@@ -37,9 +35,7 @@ def pytest_collection_modifyitems(config, items):
         from tests.helpers.profiles import load_profile
 
         profile = load_profile(Path(path))
-        if config.getoption("--run-live") and (
-            not profile.api_key_env or not os.getenv(profile.api_key_env)
-        ):
+        if config.getoption("--run-live") and not profile.api_key_value():
             raise pytest.UsageError("not_run: required API key is unavailable")
 
 

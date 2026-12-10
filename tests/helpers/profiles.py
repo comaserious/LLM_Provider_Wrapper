@@ -33,6 +33,19 @@ class TestProfile(StrictModel):
     versions: dict[str, str] = Field(default_factory=dict)
     limits: ProbeLimits
 
+    def api_key_value(self) -> str | None:
+        value = os.getenv(self.api_key_env or "")
+        if (
+            not value
+            and self.provider == "gemini"
+            and self.api_key_env in {"GEMINI_API_KEY", "GOOGLE_API_KEY"}
+        ):
+            alternate = (
+                "GOOGLE_API_KEY" if self.api_key_env == "GEMINI_API_KEY" else "GEMINI_API_KEY"
+            )
+            value = os.getenv(alternate)
+        return value
+
     def config(self, *, replay=False):
         values = self.model_dump(
             include={"provider", "transport", "server_profile", "capabilities"}
@@ -41,7 +54,7 @@ class TestProfile(StrictModel):
         values["base_url"] = (
             self.base_url if replay else os.getenv(self.base_url_env or "", self.base_url)
         )
-        values["api_key"] = "fixture-key" if replay else os.getenv(self.api_key_env or "")
+        values["api_key"] = "fixture-key" if replay else self.api_key_value()
         values["timeout_seconds"] = self.limits.timeout_seconds
         values["default_max_output_tokens"] = self.limits.max_output_tokens
         return ProviderConfig.model_validate(values)

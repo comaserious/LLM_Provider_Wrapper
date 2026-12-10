@@ -1,0 +1,24 @@
+{
+  "id": "live-gemini",
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite",
+  "transport": "gemini_native",
+  "server_profile": "generic",
+  "base_url": null,
+  "capabilities": {
+    "text": "supported",
+    "tools": "supported",
+    "stream": "supported",
+    "usage": "supported"
+  },
+  "scenarios": [
+    "text"
+  ],
+  "limits": {
+    "max_attempts": 6,
+    "max_output_tokens": 1024,
+    "timeout_seconds": 60
+  },
+  "api_key_env": "GEMINI_API_KEY",
+  "model_env": null
+}

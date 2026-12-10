@@ -2,7 +2,7 @@
 
 Python 3.14 이상에서 사용하는 비동기 LLM 라이브러리입니다. **입력과 출력 모두** 공통 계약으로 다룹니다. 에이전트는 `GenerateRequest`를 작성하고, Provider 어댑터가 요청·응답·스트리밍·사용량을 변환합니다.
 
-첫 버전 대상은 OpenAI, Anthropic, Gemini, Grok, DeepSeek, Kimi 및 로컬 OpenAI 호환 서버입니다. 현재 검증은 공식 SDK를 거친 **합성 원본 재생**입니다. 실제 모델·서버 검증 여부는 [지원 현황](docs/support-matrix.md)을 확인하세요.
+첫 버전 대상은 OpenAI, Anthropic, Gemini, Grok, DeepSeek, Kimi 및 로컬 OpenAI 호환 서버입니다. 합성·실측 응답 재생과 지정 모델의 실제 API 검증을 제공합니다. OpenAI·Anthropic·Gemini·Grok·Kimi는 실제 검증을 통과했고 DeepSeek는 잔액 부족으로 생성 검증이 막혔습니다. [실제 검증 결과](docs/live-verification-2026-12-10.md)와 [지원 현황](docs/support-matrix.md)을 확인하세요.
 
 ## 설치
 
@@ -56,7 +56,7 @@ asyncio.run(main())
 |---|---|---|
 | openai | openai_responses | OPENAI_API_KEY |
 | anthropic | anthropic_messages | ANTHROPIC_API_KEY |
-| gemini | gemini_native | GEMINI_API_KEY |
+| gemini | gemini_native | GEMINI_API_KEY 또는 GOOGLE_API_KEY |
 | grok | openai_responses | XAI_API_KEY |
 | deepseek | openai_chat | DEEPSEEK_API_KEY |
 | kimi | openai_chat | MOONSHOT_API_KEY |

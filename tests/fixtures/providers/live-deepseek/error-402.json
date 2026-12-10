@@ -1,0 +1,18 @@
+{
+  "status_code": 402,
+  "body": {
+    "error": {
+      "message": "Insufficient Balance",
+      "type": "insufficient_balance_error",
+      "param": null,
+      "code": "insufficient_balance_error"
+    }
+  },
+  "metadata": {
+    "origin": "captured",
+    "verified_at": "2026-12-10",
+    "redacted_fields": [
+      "error.message.request_id"
+    ]
+  }
+}

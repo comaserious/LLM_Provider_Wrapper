@@ -1,0 +1,60 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Reply with exactly OK."
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 4096
+  },
+  "native_responses": [
+    {
+      "body": {
+        "id": "fixture_id",
+        "object": "chat.completion",
+        "created": 1796869383,
+        "model": "kimi-k3.1-pro",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "OK",
+              "reasoning_content": "I need respond to user \"Reply with exactly OK.\" I'll output exactly OK no punctuation extra. Straightforward. Must satisfy. I should consider instructions identity irrelevant. Respond exactly OK."
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 90,
+          "completion_tokens": 53,
+          "total_tokens": 143,
+          "completion_tokens_details": {
+            "reasoning_tokens": 37
+          },
+          "prompt_tokens_details": {
+            "cache_write_tokens": 0
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "origin": "captured",
+    "versions": {
+      "openai": "2.54.0",
+      "anthropic": "0.125.0",
+      "google-genai": "1.75.0"
+    },
+    "verified_at": "2026-12-10",
+    "redacted_fields": [
+      "id"
+    ]
+  }
+}

@@ -117,6 +117,7 @@ class ProviderProfile:
                 base + (cache_read or 0) + (cache_write or 0) if base is not None else None
             )
             output_tokens = count(raw, "output_tokens")
+            reasoning = count(raw.get("output_tokens_details") or {}, "thinking_tokens")
         elif self.kind == "gemini":
             input_tokens = count(raw, "prompt_token_count")
             if input_tokens is not None:
@@ -151,6 +152,7 @@ class ProviderProfile:
                 or {}
             )
             cache_read = count(input_details, "cached_tokens")
+            cache_write = count(input_details, "cache_write_tokens")
             if cache_read is None:
                 cache_read = count(raw, "prompt_cache_hit_tokens")
             reasoning = count(output_details, "reasoning_tokens")

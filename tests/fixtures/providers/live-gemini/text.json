@@ -1,0 +1,63 @@
+{
+  "common_request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Reply with exactly OK."
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 1024
+  },
+  "native_responses": [
+    {
+      "body": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "OK."
+                }
+              ],
+              "role": "model"
+            },
+            "finishReason": "STOP",
+            "index": 0
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 6,
+          "candidatesTokenCount": 2,
+          "totalTokenCount": 8,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 6
+            }
+          ],
+          "serviceTier": "standard"
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "responseId": "fixture_responseId"
+      }
+    }
+  ],
+  "metadata": {
+    "origin": "captured",
+    "versions": {
+      "openai": "2.54.0",
+      "anthropic": "0.125.0",
+      "google-genai": "1.75.0"
+    },
+    "verified_at": "2026-12-10",
+    "redacted_fields": [
+      "responseId",
+      "thoughtSignature"
+    ]
+  }
+}

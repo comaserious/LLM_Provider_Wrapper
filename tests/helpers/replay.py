@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from llm_provider_wrapper import GenerateRequest, GenerateResponse
 from llm_provider_wrapper.models import StrictModel
@@ -15,6 +15,7 @@ class FixtureMetadata(StrictModel):
     origin: Literal["synthetic", "captured"]
     versions: dict[str, str]
     verified_at: str | None = None
+    redacted_fields: list[str] = Field(default_factory=list)
 
 
 class ReplayCase(StrictModel):
