@@ -55,7 +55,7 @@ class LLMStream:
     def attempts(self) -> tuple[AttemptRecord, ...]:
         return tuple(self._attempts)
 
-    def __aiter__(self):
+    def __aiter__(self) -> "LLMStream":
         return self
 
     async def __anext__(self) -> StreamEvent:
@@ -70,7 +70,7 @@ class LLMStream:
             if close:
                 await close()
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> "LLMStream":
         return self
 
     async def __aexit__(self, *args):

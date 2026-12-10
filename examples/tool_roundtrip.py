@@ -3,7 +3,13 @@
 import json
 import uuid
 
-from llm_provider_wrapper import GenerateRequest, Message, ToolResultBlock, UsageAccumulator
+from llm_provider_wrapper import (
+    GenerateRequest,
+    Message,
+    ToolChoice,
+    ToolResultBlock,
+    UsageAccumulator,
+)
 from llm_provider_wrapper.errors import InvalidRequestError
 
 
@@ -33,11 +39,12 @@ async def run_tool_roundtrip(client, request: GenerateRequest, *, max_steps=4):
             )
         request = request.model_copy(
             update={
+                "tool_choice": ToolChoice(mode="auto") if request.tools else None,
                 "messages": [
                     *request.messages,
                     response.message,
                     Message(role="tool", content=results),
-                ]
+                ],
             }
         )
     raise InvalidRequestError("Example agent exceeded its model-call limit")

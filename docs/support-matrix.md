@@ -4,16 +4,16 @@
 
 | 프로필 | transport | 공식 규격 분석 | SDK 경계 재생 | 대화 상태/도구 변환 | 실제 모델/서버 |
 |---|---|---|---|---|---|
-| openai | Responses | [분석](providers/openai.md) | passed (synthetic) | passed (합성 도구 상태) | not_run |
-| grok | Responses | [분석](providers/grok.md) | passed (synthetic) | 공용 어댑터; 모델별 추가 검증 필요 | not_run |
-| anthropic | Messages | [분석](providers/anthropic.md) | passed (synthetic) | passed (합성 도구 상태) | not_run |
-| gemini | Gemini native | [분석](providers/gemini.md) | passed (synthetic) | passed (합성 도구 상태) | not_run |
-| deepseek | Chat | [분석](providers/deepseek.md) | passed (synthetic) | passed (합성 도구 상태) | not_run |
-| kimi | Chat | [분석](providers/kimi.md) | passed (synthetic) | passed (합성 도구 상태) | not_run |
-| local-generic | Chat | [분석](providers/local-generic.md) | passed (synthetic) | 공용 어댑터; 모델별 추가 검증 필요 | not_run |
-| ollama | Chat | [분석](providers/ollama.md) | passed (synthetic) | 공용 어댑터; 모델별 추가 검증 필요 | not_run |
-| vllm | Chat | [분석](providers/vllm.md) | passed (synthetic) | 공용 어댑터; 모델별 추가 검증 필요 | not_run |
-| lmstudio | Chat | [분석](providers/lmstudio.md) | passed (synthetic) | 공용 어댑터; 모델별 추가 검증 필요 | not_run |
+| openai | Responses | [분석](providers/openai.md) | passed (synthetic) | passed (합성 도구 상태 + SDK 왕복) | not_run |
+| grok | Responses | [분석](providers/grok.md) | passed (synthetic) | 공용 어댑터 재생; 실제 모델 추가 검증 필요 | not_run |
+| anthropic | Messages | [분석](providers/anthropic.md) | passed (synthetic) | passed (합성 도구 상태 + SDK 왕복) | not_run |
+| gemini | Gemini native | [분석](providers/gemini.md) | passed (synthetic) | passed (합성 도구 상태 + SDK 왕복) | not_run |
+| deepseek | Chat | [분석](providers/deepseek.md) | passed (synthetic) | passed (합성 도구 상태 + SDK 왕복) | not_run |
+| kimi | Chat | [분석](providers/kimi.md) | passed (synthetic) | passed (합성 도구 상태 + SDK 왕복) | not_run |
+| local-generic | Chat | [분석](providers/local-generic.md) | passed (synthetic) | 공용 어댑터 재생; 실제 모델 추가 검증 필요 | not_run |
+| ollama | Chat | [분석](providers/ollama.md) | passed (synthetic) | 공용 어댑터 재생; 실제 모델 추가 검증 필요 | not_run |
+| vllm | Chat | [분석](providers/vllm.md) | passed (synthetic) | 공용 어댑터 재생; 실제 모델 추가 검증 필요 | not_run |
+| lmstudio | Chat | [분석](providers/lmstudio.md) | passed (synthetic) | 공용 어댑터 재생; 실제 모델 추가 검증 필요 | not_run |
 
 기능의 supported 선언과 검증의 passed는 별개다. 프로필의 도구 선언은 합성 테스트 설정이며, 임의의 실제 모델에 대한 지원 보장이 아니다. 모델/API/SDK/서버 또는 도구 파서가 변경되면 분석과 관련 테스트를 다시 실행한다.
 

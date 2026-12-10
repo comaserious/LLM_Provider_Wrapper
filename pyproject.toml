@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "llm-provider-wrapper"
 version = "0.1.0"
 description = "Async, provider-independent LLM requests, responses and usage accounting"
+readme = "README.md"
 requires-python = ">=3.14"
 dependencies = ["pydantic>=2.11,<3"]
 
@@ -22,11 +23,15 @@ dev = ["uv>=0.13", "pytest>=8", "pytest-asyncio>=0.24", "pytest-socket>=0.7", "h
 [tool.hatch.build.targets.wheel]
 packages = ["src/llm_provider_wrapper"]
 
+[tool.hatch.build.targets.sdist]
+exclude = ["/.cache", "/.venv", "/.superpowers", "/reports", "/.env", "/.git"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore:'_UnionGenericAlias' is deprecated.*:DeprecationWarning:google.genai.types"]
 markers = ["contract: common contracts", "replay: offline native response replay", "live: paid cloud integration", "local: local server integration", "packaging: isolated wheel installation"]
 
 [tool.ruff]

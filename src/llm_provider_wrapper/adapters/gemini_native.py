@@ -101,7 +101,7 @@ class GeminiNativeAdapter:
         options.update(request.provider_options)
         return {"model": self.config.model, "contents": contents, "config": options}
 
-    def normalize(self, raw):
+    def normalize(self, raw, *, call_ids=None):
         candidates = raw.get("candidates") or []
         if len(candidates) > 1:
             raise ProtocolError("Expected exactly one Gemini candidate")
@@ -110,7 +110,7 @@ class GeminiNativeAdapter:
         content = candidate.get("content") or {"role": "model", "parts": []}
         blocks: list[ContentBlock] = []
         names = {}
-        for part in content.get("parts") or []:
+        for index, part in enumerate(content.get("parts") or []):
             if any(
                 k in part
                 for k in (
@@ -126,7 +126,9 @@ class GeminiNativeAdapter:
             if "text" in part and not part.get("thought"):
                 blocks.append(TextBlock(text=part["text"]))
             if call := part.get("function_call"):
-                call_id = call.get("id") or "call_" + uuid.uuid4().hex
+                call_id = (
+                    call.get("id") or (call_ids or {}).get(index) or "call_" + uuid.uuid4().hex
+                )
                 names[call_id] = {"name": call["name"], "native_id": call.get("id")}
                 blocks.append(
                     ToolCallBlock(
@@ -162,6 +164,7 @@ class GeminiNativeAdapter:
                 **self.build_request(request)
             )
             parts: list[dict[str, Any]] = []
+            call_ids: dict[int, str] = {}
             final: dict[str, Any] = {}
             stopped = False
             try:
@@ -189,8 +192,8 @@ class GeminiNativeAdapter:
                                 yield TextDelta(block_index=index, text=part["text"])
                             if call := part.get("function_call"):
                                 call_id = call.get("id") or "call_" + uuid.uuid4().hex
-                                # Persist the generated ID before final normalization.
-                                part["function_call"]["id"] = call_id
+                                # Preserve native parts exactly, including ID absence.
+                                call_ids[index] = call_id
                                 yield ToolCallDelta(
                                     block_index=index,
                                     id=call_id,
@@ -199,7 +202,7 @@ class GeminiNativeAdapter:
                                 )
                 if not stopped and not (final.get("prompt_feedback") or {}).get("block_reason"):
                     raise ProtocolError("Truncated Gemini stream")
-                yield ResponseCompleted(response=self.normalize(final))
+                yield ResponseCompleted(response=self.normalize(final, call_ids=call_ids))
             finally:
                 await native.aclose()
 

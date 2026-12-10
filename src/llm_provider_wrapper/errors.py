@@ -61,6 +61,9 @@ def translate_error(exc: Exception) -> LLMError:
     if isinstance(exc, LLMError):
         return exc
     status = getattr(exc, "status_code", None)
+    native_code = getattr(exc, "code", None)
+    if status is None and isinstance(native_code, int) and 400 <= native_code <= 599:
+        status = native_code
     name = type(exc).__name__.lower()
     cls: type[LLMError] = LLMError
     if status in (401, 403):
@@ -85,7 +88,7 @@ def translate_error(exc: Exception) -> LLMError:
     return cls(
         "Provider request failed",
         status_code=status,
-        code=getattr(exc, "code", None),
+        code=str(native_code) if native_code is not None else None,
         request_id=getattr(exc, "request_id", None),
         retry_after=retry_after,
     )

@@ -9,6 +9,7 @@ from llm_provider_wrapper import (
     GenerateRequest,
     Message,
     TextBlock,
+    ToolChoice,
     ToolResultBlock,
     UsageAccumulator,
 )
@@ -184,7 +185,16 @@ async def run_probe(profile, scenarios, *, mode="replay", capture_dir=None, clie
                             history.append(
                                 Message(role="user", content=[TextBlock(text="Continue briefly.")])
                             )
-                        response = await invoke(request.model_copy(update={"messages": history}))
+                        response = await invoke(
+                            request.model_copy(
+                                update={
+                                    "messages": history,
+                                    "tool_choice": ToolChoice(mode="auto")
+                                    if request.tools
+                                    else None,
+                                }
+                            )
+                        )
                     good = bool(response.text) and response.finish_reason not in {
                         "length",
                         "blocked",

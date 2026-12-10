@@ -60,3 +60,14 @@ def test_signature_survives_serialized_tool_roundtrip():
     assert native["contents"][1]["parts"][0]["thought_signature"] == "c2ln"
     assert native["contents"][2]["parts"][0]["function_response"]["name"] == "weather"
     assert native["config"]["automatic_function_calling"] == {"disable": True}
+
+
+async def test_streamed_tool_id_preserves_original_id_absence():
+    from llm_provider_wrapper.stream import ToolCallDelta
+
+    r = await run_replay("gemini", "tool_stream", stream=True)
+    assert r.response.tool_calls[0].id == next(
+        e.id for e in r.events if isinstance(e, ToolCallDelta)
+    )
+    part = r.response.continuation.payload["content"]["parts"][0]
+    assert "id" not in part["function_call"]

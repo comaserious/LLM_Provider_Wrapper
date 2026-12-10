@@ -4,6 +4,15 @@ import pytest
 import pytest_socket
 
 
+def pytest_sessionstart(session):
+    # urllib3 probes a local IPv6 bind at import time (not a network request).
+    # Import before per-test socket guards so that SDK import doesn't mask the probe.
+    try:
+        import requests  # noqa: F401
+    except ImportError:
+        pass
+
+
 def pytest_addoption(parser):
     parser.addoption("--run-live", action="store_true", default=False)
     parser.addoption("--run-local", action="store_true", default=False)

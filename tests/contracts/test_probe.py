@@ -1,4 +1,3 @@
-
 from tests.helpers.probe import run_probe
 from tests.helpers.profiles import TestProfile
 from tests.helpers.reporting import sanitize

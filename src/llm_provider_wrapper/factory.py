@@ -1,6 +1,9 @@
 import os
+from typing import Any
 
-from .client import LLMClient
+from .adapters.base import ProviderAdapter
+from .client import AttemptCallback, LLMClient
+from .config import ProviderConfig
 from .errors import InvalidRequestError, MissingDependencyError, UnsupportedFeatureError
 from .profiles.base import ProviderProfile
 from .profiles.local import SERVER_PROFILES
@@ -15,7 +18,7 @@ KEY_ENV = {
 }
 
 
-def build_adapter(config, *, http_client=None):
+def build_adapter(config: ProviderConfig, *, http_client: Any = None) -> ProviderAdapter:
     key = (
         config.api_key.get_secret_value()
         if config.api_key
@@ -92,5 +95,7 @@ def build_adapter(config, *, http_client=None):
     raise UnsupportedFeatureError("Transport is not implemented")
 
 
-def create_client(config, *, on_attempt=None) -> LLMClient:
+def create_client(
+    config: ProviderConfig, *, on_attempt: AttemptCallback | None = None
+) -> LLMClient:
     return LLMClient(build_adapter(config), on_attempt=on_attempt)
